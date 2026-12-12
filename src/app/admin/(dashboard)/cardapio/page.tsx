@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import { Suspense } from "react";
 import { MenuAdminPanel } from "@/components/admin/menu-admin-panel";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -8,6 +9,7 @@ export const metadata = {
 };
 
 async function CardapioContent() {
+  await io();
   const items = await getAllMenuItemsAdmin();
   return <MenuAdminPanel items={items} />;
 }

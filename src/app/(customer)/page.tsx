@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { io } from "next/cache";
 import { Suspense } from "react";
 import { CartPanel } from "@/components/cart/cart-panel";
 import { CustomerHeader } from "@/components/layout/customer-header";
@@ -8,6 +9,8 @@ import { getActiveMenuItems } from "@/lib/data/menu";
 import type { MenuItem } from "@/lib/types/database";
 
 async function MenuSection() {
+  // Busca o cardápio no request (Supabase usa Date.now internamente).
+  await io();
   let items: MenuItem[] = [];
   let configError = false;
 

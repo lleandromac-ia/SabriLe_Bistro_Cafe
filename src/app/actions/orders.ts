@@ -44,21 +44,21 @@ export async function createOrderAction(
 
   const supabase = await createClient();
 
-  const { data: order, error: orderError } = await supabase
-    .from("orders")
-    .insert({
-      customer_name: parsed.data.customer_name.trim(),
-      customer_phone: maskPhone(parsed.data.customer_phone),
-      customer_email: parsed.data.customer_email.trim().toLowerCase(),
-      cep: maskCep(parsed.data.cep),
-      house_number: parsed.data.house_number.trim(),
-      total,
-      status: "novo",
-    })
-    .select("id")
-    .single();
+  // ID gerado aqui para não precisar de SELECT em `orders` (visitante só pode inserir).
+  const orderId = crypto.randomUUID();
 
-  if (orderError || !order) {
+  const { error: orderError } = await supabase.from("orders").insert({
+    id: orderId,
+    customer_name: parsed.data.customer_name.trim(),
+    customer_phone: maskPhone(parsed.data.customer_phone),
+    customer_email: parsed.data.customer_email.trim().toLowerCase(),
+    cep: maskCep(parsed.data.cep),
+    house_number: parsed.data.house_number.trim(),
+    total,
+    status: "novo",
+  });
+
+  if (orderError) {
     console.error(orderError);
     return {
       success: false,
@@ -68,7 +68,7 @@ export async function createOrderAction(
   }
 
   const orderItems = cartItems.map((item) => ({
-    order_id: order.id,
+    order_id: orderId,
     menu_item_id: item.menuItemId,
     item_name: item.name,
     unit_price: item.unitPrice,
@@ -82,7 +82,6 @@ export async function createOrderAction(
 
   if (itemsError) {
     console.error(itemsError);
-    await supabase.from("orders").delete().eq("id", order.id);
     return {
       success: false,
       error: "Erro ao salvar os itens do pedido. Tente novamente.",
@@ -92,7 +91,7 @@ export async function createOrderAction(
   return {
     success: true,
     summary: {
-      orderId: order.id,
+      orderId,
       customerName: parsed.data.customer_name.trim(),
       total,
       items: cartItems.map((item) => ({

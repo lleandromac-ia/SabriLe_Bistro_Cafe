@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import { Suspense } from "react";
 import { OrdersAdminPanel } from "@/components/admin/orders-admin-panel";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -8,6 +9,7 @@ export const metadata = {
 };
 
 async function PedidosContent() {
+  await io();
   const orders = await getOrdersForAdmin();
   return <OrdersAdminPanel orders={orders} />;
 }

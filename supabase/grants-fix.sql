@@ -1,5 +1,5 @@
--- Rode no SQL Editor se o cardápio retornar "permission denied for table menu_items"
--- (projeto já criado antes dos GRANTs no schema.sql)
+-- Rode no SQL Editor se o cardápio ou o checkout retornarem "permission denied".
+-- Visitante (anon) NÃO ganha SELECT em pedidos — só INSERT (privacidade).
 
 grant usage on schema public to anon, authenticated;
 
