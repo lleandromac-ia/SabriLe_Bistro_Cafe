@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getAdminOrdersAction } from "@/app/actions/admin-orders";
+import { setLiveAdminOrders } from "@/lib/admin/admin-orders-store";
 import {
   ingestOrders,
   reportFreshOrders,
@@ -14,11 +15,13 @@ import {
   setAdminSoundEnabled,
   unlockOrderBell,
 } from "@/lib/admin/order-bell";
+import {
+  KITCHEN_TOPIC,
+  ORDER_BROADCAST_EVENT,
+} from "@/lib/orders/realtime";
 import { createClient } from "@/lib/supabase/client";
 import { formatBRL } from "@/lib/utils/currency";
 import type { OrderWithItems } from "@/lib/types/database";
-
-const POLL_MS = 4000;
 
 function snapshotOf(orders: OrderWithItems[]) {
   return orders
@@ -63,6 +66,7 @@ export function AdminOrderAlerts() {
       if (!result.success) return;
 
       const fresh = ingestOrders(result.orders);
+      setLiveAdminOrders(result.orders);
       const snap = snapshotOf(result.orders);
       const changed = snap !== lastSnapshot.current;
       lastSnapshot.current = snap;
@@ -74,11 +78,11 @@ export function AdminOrderAlerts() {
       }
       if (forceRefresh || changed) router.refresh();
     },
-    [announce, router],
+    [router],
   );
 
   const scheduleReload = useCallback(
-    (delay = 500) => {
+    (delay = 120) => {
       if (reloadTimer.current) window.clearTimeout(reloadTimer.current);
       reloadTimer.current = window.setTimeout(() => {
         void reload(true);
@@ -91,41 +95,52 @@ export function AdminOrderAlerts() {
 
   useEffect(() => {
     void reload();
-    const poll = window.setInterval(() => {
-      void reload();
-    }, POLL_MS);
 
     let supabase: ReturnType<typeof createClient> | null = null;
-    let channel: ReturnType<ReturnType<typeof createClient>["channel"]> | null =
-      null;
+    const channels: Array<ReturnType<ReturnType<typeof createClient>["channel"]>> =
+      [];
     try {
       supabase = createClient();
-      channel = supabase
-        .channel("admin-kitchen-orders")
-        .on(
-          "postgres_changes",
-          { event: "*", schema: "public", table: "orders" },
-          (payload) => {
-            scheduleReload(payload.eventType === "INSERT" ? 600 : 200);
-          },
-        )
-        .on(
-          "postgres_changes",
-          { event: "*", schema: "public", table: "order_items" },
-          () => scheduleReload(350),
-        )
-        .subscribe();
+      channels.push(
+        supabase
+          .channel("admin-kitchen-postgres")
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "orders" },
+            () => scheduleReload(80),
+          )
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "order_items" },
+            () => scheduleReload(120),
+          )
+          .subscribe((status) => {
+            if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+              scheduleReload(400);
+            }
+          }),
+      );
+      channels.push(
+        supabase
+          .channel(KITCHEN_TOPIC)
+          .on("broadcast", { event: ORDER_BROADCAST_EVENT }, () => {
+            scheduleReload(80);
+          })
+          .subscribe(),
+      );
     } catch (err) {
       console.error(err);
     }
 
     const onVisible = () => {
-      if (document.visibilityState === "visible") void reload();
+      if (document.visibilityState === "visible") void reload(true);
     };
     document.addEventListener("visibilitychange", onVisible);
 
     const unlock = () => {
-      void unlockOrderBell().then((ok) => setNeedsGesture(!ok && isAdminSoundEnabled()));
+      void unlockOrderBell().then((ok) =>
+        setNeedsGesture(!ok && isAdminSoundEnabled()),
+      );
     };
     document.addEventListener("pointerdown", unlock, { once: true });
     void unlockOrderBell().then((ok) => {
@@ -133,13 +148,14 @@ export function AdminOrderAlerts() {
     });
 
     return () => {
-      window.clearInterval(poll);
       if (reloadTimer.current) window.clearTimeout(reloadTimer.current);
       if (titleTimer.current) window.clearTimeout(titleTimer.current);
       document.removeEventListener("visibilitychange", onVisible);
       document.removeEventListener("pointerdown", unlock);
-      if (supabase && channel) {
-        void supabase.removeChannel(channel);
+      if (supabase) {
+        channels.forEach((channel) => {
+          void supabase.removeChannel(channel);
+        });
       }
     };
   }, [reload, scheduleReload]);
@@ -195,4 +211,3 @@ export function AdminOrderAlerts() {
     </>
   );
 }
-

@@ -4,6 +4,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { updateOrderStatusAction } from "@/app/actions/orders";
 import {
+  getLiveAdminOrders,
+  getLiveAdminOrdersVersion,
+  isLiveAdminOrdersSeeded,
+  setLiveAdminOrders,
+  subscribeLiveAdminOrders,
+} from "@/lib/admin/admin-orders-store";
+import {
   getHighlightedSnapshot,
   ingestOrders,
   reportFreshOrders,
@@ -36,25 +43,40 @@ export function OrdersAdminPanel({ orders }: { orders: OrderWithItems[] }) {
     getHighlightedSnapshot,
     () => "",
   );
+  const liveVersion = useSyncExternalStore(
+    subscribeLiveAdminOrders,
+    getLiveAdminOrdersVersion,
+    () => "0",
+  );
+  void liveVersion;
   const highlighted = new Set(highlightedKey ? highlightedKey.split(",") : []);
+  const list = isLiveAdminOrdersSeeded() ? getLiveAdminOrders() : orders;
 
   useEffect(() => {
-    reportFreshOrders(ingestOrders(orders));
+    if (!isLiveAdminOrdersSeeded()) {
+      setLiveAdminOrders(orders);
+    }
+    reportFreshOrders(ingestOrders(isLiveAdminOrdersSeeded() ? getLiveAdminOrders() : orders));
   }, [orders]);
 
   const onStatusChange = async (orderId: string, status: OrderStatus) => {
+    const previous = list;
     setPendingId(orderId);
     setFeedback(null);
+    setLiveAdminOrders(
+      previous.map((order) => (order.id === orderId ? { ...order, status } : order)),
+    );
     const result = await updateOrderStatusAction(orderId, status);
     setPendingId(null);
     if (!result.success) {
+      setLiveAdminOrders(previous);
       setFeedback(result.error ?? "Erro ao atualizar.");
     } else {
       router.refresh();
     }
   };
 
-  if (orders.length === 0) {
+  if (list.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-neutral-300 bg-white p-10 text-center">
         <p className="text-neutral-600">Nenhum pedido recebido ainda.</p>
@@ -67,7 +89,7 @@ export function OrdersAdminPanel({ orders }: { orders: OrderWithItems[] }) {
       {feedback ? (
         <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{feedback}</p>
       ) : null}
-      {orders.map((order) => (
+      {list.map((order) => (
         <article
           key={order.id}
           className={`rounded-2xl border bg-white p-5 shadow-sm transition-all ${

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { checkoutSchema, type CheckoutFormData } from "@/lib/validations/checkout";
 import { createClient } from "@/lib/supabase/server";
+import { broadcastOrderEvent, toOrderRealtimePayload } from "@/lib/orders/realtime";
 import { maskCep, maskPhone } from "@/lib/utils/masks";
 import type { OrderStatus } from "@/lib/types/database";
 import {
@@ -136,6 +137,7 @@ export async function createOrderAction(
   }
 
   revalidatePath("/admin/pedidos");
+  await broadcastOrderEvent(toOrderRealtimePayload(orderId, "novo", "insert"));
 
   return {
     success: true,
@@ -180,6 +182,7 @@ export async function updateOrderStatusAction(
   }
 
   revalidatePath("/admin/pedidos");
+  await broadcastOrderEvent(toOrderRealtimePayload(orderId, status, "update"));
   return { success: true };
 }
 

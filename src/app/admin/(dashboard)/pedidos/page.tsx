@@ -19,7 +19,7 @@ export default function AdminOrdersPage() {
     <section>
       <h1 className="mb-1 text-2xl font-bold">Pedidos recebidos</h1>
       <p className="mb-6 text-sm text-neutral-500">
-        A lista atualiza sozinha. O sino toca quando chega pedido novo.
+        A lista atualiza em tempo real. O sino toca quando chega pedido novo.
       </p>
       <Suspense fallback={<Skeleton className="h-64 w-full" />}>
         <PedidosContent />

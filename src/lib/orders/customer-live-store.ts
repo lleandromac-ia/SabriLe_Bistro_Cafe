@@ -37,7 +37,10 @@ export function isCustomerOrdersSeeded() {
 export function watchOrderCode(code: string) {
   const hex = code.replace(/[^a-f0-9]/gi, "").toLowerCase().slice(0, 8);
   if (hex.length < 8) return;
-  watchedCodes.add(`#${hex}`);
+  const key = `#${hex}`;
+  if (watchedCodes.has(key)) return;
+  watchedCodes.add(key);
+  emit();
 }
 
 export function getWatchedOrderCodes() {

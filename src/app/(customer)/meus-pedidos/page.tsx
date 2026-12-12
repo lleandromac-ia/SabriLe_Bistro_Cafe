@@ -15,8 +15,8 @@ export default function MyOrdersPage() {
           Meus pedidos
         </h1>
         <p className="mb-6 text-sm text-neutral-600">
-          Cada pedido tem um código com #. Acompanhe o fluxo: recebido, em
-          preparo, saiu para entrega e entregue.
+          Cada pedido tem um código com #. O status atualiza em tempo real:
+          recebido, em preparo, saiu para entrega e entregue.
         </p>
         <MyOrdersList />
       </section>
