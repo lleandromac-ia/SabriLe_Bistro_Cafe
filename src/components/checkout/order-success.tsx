@@ -45,7 +45,9 @@ export function OrderSuccessView() {
         </p>
         <p className="mt-1 text-sm text-neutral-500">
           Código do pedido:{" "}
-          <span className="font-mono">{summary.orderId.slice(0, 8)}</span>
+          <span className="font-mono font-bold text-brand-deep">
+            #{summary.orderId.replace(/-/g, "").slice(0, 8)}
+          </span>
         </p>
       </div>
 
@@ -89,7 +91,9 @@ export function OrderSuccessView() {
       </p>
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
-        <Link href="/meus-pedidos">
+        <Link
+          href={`/?codigo=${summary.orderId.replace(/-/g, "").slice(0, 8)}#consultar`}
+        >
           <Button size="lg" variant="secondary" className="w-full">
             Acompanhar pedido
           </Button>

@@ -10,28 +10,10 @@ import {
   getStoredCustomerSnapshot,
   subscribeStoredCustomer,
 } from "@/lib/customer/storage";
-import { formatBRL } from "@/lib/utils/currency";
-import {
-  ORDER_STATUS_LABELS,
-  type OrderStatus,
-  type OrderWithItems,
-} from "@/lib/types/database";
+import { OrderTrackingCard } from "@/components/orders/order-tracking-card";
+import { toTrackedOrder } from "@/lib/orders/code";
+import type { OrderWithItems } from "@/lib/types/database";
 import { useSyncExternalStore } from "react";
-
-const STATUS_STYLE: Record<OrderStatus, string> = {
-  novo: "bg-sky-100 text-sky-800",
-  em_preparo: "bg-amber-100 text-amber-900",
-  saiu_para_entrega: "bg-violet-100 text-violet-800",
-  entregue: "bg-green-100 text-green-800",
-  cancelado: "bg-red-100 text-red-800",
-};
-
-function formatDate(iso: string) {
-  return new Intl.DateTimeFormat("pt-BR", {
-    dateStyle: "short",
-    timeStyle: "short",
-  }).format(new Date(iso));
-}
 
 export function MyOrdersList() {
   const stored = useSyncExternalStore(
@@ -104,41 +86,11 @@ export function MyOrdersList() {
 
   return (
     <ul className="space-y-4">
-      {orders.map((order) => {
-        const status = order.status as OrderStatus;
-        return (
-          <li
-            key={order.id}
-            className="rounded-2xl border border-neutral-100 bg-white p-5 shadow-sm"
-          >
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <p className="text-xs text-neutral-500">
-                  {formatDate(order.created_at)} · #{order.id.slice(0, 8)}
-                </p>
-                <p className="mt-1 text-lg font-bold text-brand-deep">
-                  {formatBRL(Number(order.total))}
-                </p>
-              </div>
-              <span
-                className={`rounded-full px-3 py-1 text-xs font-bold ${STATUS_STYLE[status] ?? "bg-neutral-100"}`}
-              >
-                {ORDER_STATUS_LABELS[status] ?? status}
-              </span>
-            </div>
-            <ul className="mt-3 space-y-1 border-t border-neutral-100 pt-3 text-sm text-neutral-700">
-              {order.order_items.map((item) => (
-                <li key={item.id} className="flex justify-between gap-3">
-                  <span>
-                    {item.quantity}x {item.item_name}
-                  </span>
-                  <span>{formatBRL(Number(item.subtotal))}</span>
-                </li>
-              ))}
-            </ul>
-          </li>
-        );
-      })}
+      {orders.map((order) => (
+        <li key={order.id}>
+          <OrderTrackingCard order={toTrackedOrder(order)} />
+        </li>
+      ))}
     </ul>
   );
 }

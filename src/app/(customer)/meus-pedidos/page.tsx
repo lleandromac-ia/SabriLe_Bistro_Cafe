@@ -15,8 +15,8 @@ export default function MyOrdersPage() {
           Meus pedidos
         </h1>
         <p className="mb-6 text-sm text-neutral-600">
-          Status de cada pedido feito neste aparelho: novo, em preparo, saiu
-          para entrega, entregue ou cancelado.
+          Cada pedido tem um código com #. Acompanhe o fluxo: recebido, em
+          preparo, saiu para entrega e entregue.
         </p>
         <MyOrdersList />
       </section>

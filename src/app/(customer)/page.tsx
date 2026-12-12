@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { OrderLookup } from "@/components/orders/order-lookup";
 import { SITE } from "@/lib/site";
 
 export default function HomePage() {
@@ -37,9 +39,9 @@ export default function HomePage() {
             <Link href="/cardapio">
               <Button size="lg">Ver cardápio</Button>
             </Link>
-            <Link href="/meus-pedidos">
+            <Link href="#consultar">
               <Button size="lg" variant="secondary">
-                Meus pedidos
+                Consultar pedido
               </Button>
             </Link>
           </div>
@@ -47,7 +49,15 @@ export default function HomePage() {
       </section>
 
       <section className="customer-menu-panel relative mx-auto max-w-6xl rounded-[2rem] px-4 py-10 md:px-8">
-        <div className="grid gap-6 md:grid-cols-3">
+        <Suspense
+          fallback={
+            <div className="mb-10 h-40 animate-pulse rounded-2xl bg-white/70" />
+          }
+        >
+          <OrderLookup />
+        </Suspense>
+
+        <div className="mt-10 grid gap-6 md:grid-cols-3">
           <div className="rounded-2xl bg-white p-5 shadow-sm">
             <p className="text-sm font-bold text-brand-deep">Cardápio</p>
             <p className="mt-2 text-sm text-neutral-600">
@@ -63,14 +73,13 @@ export default function HomePage() {
           <div className="rounded-2xl bg-white p-5 shadow-sm">
             <p className="text-sm font-bold text-brand-deep">Meus pedidos</p>
             <p className="mt-2 text-sm text-neutral-600">
-              Veja se o pedido está novo, em preparo, saiu para entrega ou já
-              chegou.
+              Veja o fluxo de cada pedido feito neste aparelho.
             </p>
             <Link
               href="/meus-pedidos"
               className="mt-3 inline-block text-sm font-semibold text-brand"
             >
-              Acompanhar →
+              Ver lista →
             </Link>
           </div>
           <div className="rounded-2xl bg-white p-5 shadow-sm">
