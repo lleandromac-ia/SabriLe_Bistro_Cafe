@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { checkoutSchema, type CheckoutFormData } from "@/lib/validations/checkout";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { maskCep, maskPhone } from "@/lib/utils/masks";
 import type { OrderStatus } from "@/lib/types/database";
 import {
@@ -103,21 +102,17 @@ export async function createOrderAction(
     notes,
   };
 
-  let writer;
-  try {
-    writer = createAdminClient();
-  } catch {
-    writer = await createClient();
-  }
+  // Pedidos públicos usam a chave anon: o SQL atual dá INSERT a anon,
+  // mas não a service_role (42501 no PostgREST).
+  const writer = await createClient();
 
-  const orderError = await insertOrderWithFallback(writer, fullOrder, baseOrder);
+  const orderError = await insertOrderAdaptive(writer, fullOrder);
 
   if (orderError) {
     console.error(orderError);
     return {
       success: false,
-      error:
-        "Não foi possível registrar o pedido. Tente novamente em instantes.",
+      error: describeDbError(orderError),
     };
   }
 
@@ -136,9 +131,11 @@ export async function createOrderAction(
     console.error(itemsError);
     return {
       success: false,
-      error: "Erro ao salvar os itens do pedido. Tente novamente.",
+      error: describeDbError(itemsError),
     };
   }
+
+  revalidatePath("/admin/pedidos");
 
   return {
     success: true,
@@ -186,35 +183,52 @@ export async function updateOrderStatusAction(
   return { success: true };
 }
 
-function isMissingSchema(error: { code?: string; message?: string } | null) {
-  if (!error) return false;
-  return (
-    error.code === "PGRST204" ||
-    error.code === "PGRST205" ||
-    /Could not find/i.test(error.message ?? "") ||
-    /schema cache/i.test(error.message ?? "")
-  );
+function missingColumnName(message?: string) {
+  return message?.match(/Could not find the '([^']+)' column/)?.[1] ?? null;
 }
 
-async function insertOrderWithFallback(
+function describeDbError(error: { code?: string; message?: string }) {
+  if (error.code === "42501") {
+    return "Sem permissão para gravar o pedido. Rode supabase/grants-fix.sql no SQL Editor.";
+  }
+  if (error.code === "PGRST205") {
+    return "O banco está desatualizado. Rode supabase/customers-cashback.sql no SQL Editor.";
+  }
+  if (error.code === "23503") {
+    return "Um item do carrinho não existe mais no cardápio. Atualize a página e tente de novo.";
+  }
+  return error.message
+    ? `Não foi possível registrar o pedido: ${error.message}`
+    : "Não foi possível registrar o pedido. Tente novamente em instantes.";
+}
+
+const OPTIONAL_ORDER_COLUMNS = [
+  "customer_id",
+  "subtotal",
+  "cashback_earned",
+  "cashback_available_at",
+  "cashback_applied",
+  "notes",
+] as const;
+
+async function insertOrderAdaptive(
   writer: SupabaseClient,
-  fullOrder: Record<string, unknown>,
-  baseOrder: Record<string, unknown>,
+  payload: Record<string, unknown>,
 ) {
-  const first = await writer.from("orders").insert(fullOrder);
-  if (!first.error) return null;
-  if (!isMissingSchema(first.error)) return first.error;
+  const current = { ...payload };
+  for (let i = 0; i < 16; i++) {
+    const { error } = await writer.from("orders").insert(current);
+    if (!error) return null;
 
-  const withoutNotes = { ...fullOrder };
-  delete withoutNotes.notes;
-  const mid = await writer.from("orders").insert(withoutNotes);
-  if (!mid.error) return null;
-  if (!isMissingSchema(mid.error)) return mid.error;
+    const column =
+      missingColumnName(error.message) ??
+      OPTIONAL_ORDER_COLUMNS.find((name) => name in current);
 
-  console.warn(
-    "Colunas extras ausentes — gravando pedido no formato básico.",
-    first.error.message,
-  );
-  const second = await writer.from("orders").insert(baseOrder);
-  return second.error;
+    if (column && column in current && (error.code === "PGRST204" || missingColumnName(error.message))) {
+      delete current[column];
+      continue;
+    }
+    return error;
+  }
+  return { message: "Não foi possível gravar o pedido com o schema atual." };
 }

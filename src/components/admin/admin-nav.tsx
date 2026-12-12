@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOutAction } from "@/app/actions/auth";
+import { AdminOrderAlerts } from "@/components/admin/admin-order-alerts";
 import { Button } from "@/components/ui/button";
 
 const links = [
@@ -37,6 +38,7 @@ export function AdminNav() {
               </Link>
             );
           })}
+          <AdminOrderAlerts />
           <form action={signOutAction}>
             <Button type="submit" variant="secondary" size="sm">
               Sair

@@ -1,8 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { updateOrderStatusAction } from "@/app/actions/orders";
+import {
+  getHighlightedSnapshot,
+  ingestOrders,
+  reportFreshOrders,
+  subscribeHighlighted,
+} from "@/lib/admin/new-orders-store";
 import { formatBRL } from "@/lib/utils/currency";
 import {
   ORDER_STATUS_LABELS,
@@ -25,6 +31,16 @@ export function OrdersAdminPanel({ orders }: { orders: OrderWithItems[] }) {
   const router = useRouter();
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const highlightedKey = useSyncExternalStore(
+    subscribeHighlighted,
+    getHighlightedSnapshot,
+    () => "",
+  );
+  const highlighted = new Set(highlightedKey ? highlightedKey.split(",") : []);
+
+  useEffect(() => {
+    reportFreshOrders(ingestOrders(orders));
+  }, [orders]);
 
   const onStatusChange = async (orderId: string, status: OrderStatus) => {
     setPendingId(orderId);
@@ -54,12 +70,21 @@ export function OrdersAdminPanel({ orders }: { orders: OrderWithItems[] }) {
       {orders.map((order) => (
         <article
           key={order.id}
-          className="rounded-2xl border border-neutral-100 bg-white p-5 shadow-sm"
+          className={`rounded-2xl border bg-white p-5 shadow-sm transition-all ${
+            highlighted.has(order.id)
+              ? "border-brand ring-2 ring-brand/30"
+              : "border-neutral-100"
+          }`}
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h3 className="text-lg font-bold text-neutral-900">
                 {order.customer_name}
+                {highlighted.has(order.id) ? (
+                  <span className="ml-2 align-middle rounded-full bg-brand px-2 py-0.5 text-xs font-semibold text-white">
+                    Novo
+                  </span>
+                ) : null}
               </h3>
               <p className="text-sm text-neutral-600">
                 {order.customer_phone} · {order.customer_email}

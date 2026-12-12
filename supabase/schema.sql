@@ -183,17 +183,36 @@ create policy "order_items_select_authenticated"
 -- Privilégios (obrigatório: sem GRANT, RLS sozinho retorna 42501)
 -- ---------------------------------------------------------------------------
 
-grant usage on schema public to anon, authenticated;
+grant usage on schema public to anon, authenticated, service_role;
 
 grant select on public.menu_items to anon;
 grant insert, update on public.customers to anon;
 grant insert on public.orders to anon;
 grant insert on public.order_items to anon;
 
-grant select, insert, update, delete on public.menu_items to authenticated;
-grant select, insert, update, delete on public.customers to authenticated;
-grant select, insert, update on public.orders to authenticated;
-grant select, insert on public.order_items to authenticated;
+grant select, insert, update, delete on public.menu_items to authenticated, service_role;
+grant select, insert, update, delete on public.customers to authenticated, service_role;
+grant select, insert, update, delete on public.orders to authenticated, service_role;
+grant select, insert, update, delete on public.order_items to authenticated, service_role;
+
+alter table public.orders replica identity full;
+alter table public.order_items replica identity full;
+
+do $$
+begin
+  alter publication supabase_realtime add table public.orders;
+exception
+  when duplicate_object then null;
+end;
+$$;
+
+do $$
+begin
+  alter publication supabase_realtime add table public.order_items;
+exception
+  when duplicate_object then null;
+end;
+$$;
 
 -- ---------------------------------------------------------------------------
 -- Seed (cardápio de exemplo)
