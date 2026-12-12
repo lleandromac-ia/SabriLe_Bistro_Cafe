@@ -103,7 +103,8 @@ supabase/schema.sql    # DDL + RLS + seed
 ## Fora do escopo (preparado para evoluir)
 
 - Pagamento online, taxa de entrega, cupons
-- ViaCEP: campos no banco + `src/lib/integrations/viacep.ts` com função comentada
+- ViaCEP no checkout: ao completar o CEP, preenche rua, bairro, cidade e UF
+- Observações do pedido (rode `supabase/order-notes.sql` se o banco já existir)
 
 ## Scripts
 

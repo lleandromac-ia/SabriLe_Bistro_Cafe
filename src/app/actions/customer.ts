@@ -32,6 +32,11 @@ export async function upsertCustomerAction(
       email,
       cep: maskCep(form.cep),
       house_number: form.house_number.trim(),
+      street: form.street.trim(),
+      neighborhood: form.neighborhood.trim(),
+      city: form.city.trim(),
+      state: form.state.trim().toUpperCase(),
+      complement: form.complement?.trim() || null,
     };
 
     const { data: byEmail } = await supabase
@@ -60,6 +65,11 @@ export async function upsertCustomerAction(
         customer_email: payload.email,
         cep: payload.cep,
         house_number: payload.house_number,
+        street: payload.street,
+        neighborhood: payload.neighborhood,
+        city: payload.city,
+        state: payload.state,
+        complement: payload.complement ?? "",
       },
     };
   } catch (err) {
@@ -122,7 +132,7 @@ export async function getCheckoutProfileAction(
     const normalized = email.trim().toLowerCase();
     const { data, error } = await supabase
       .from("customers")
-      .select("id, name, phone, email, cep, house_number")
+      .select("id, name, phone, email, cep, house_number, street, neighborhood, city, state, complement")
       .eq("id", customerId)
       .eq("email", normalized)
       .maybeSingle();
@@ -141,6 +151,11 @@ export async function getCheckoutProfileAction(
         customer_email: data.email,
         cep: data.cep,
         house_number: data.house_number,
+        street: data.street ?? "",
+        neighborhood: data.neighborhood ?? "",
+        city: data.city ?? "",
+        state: data.state ?? "",
+        complement: data.complement ?? "",
       },
       cashback,
     };

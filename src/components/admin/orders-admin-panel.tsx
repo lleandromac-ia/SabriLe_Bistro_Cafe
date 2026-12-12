@@ -65,8 +65,20 @@ export function OrdersAdminPanel({ orders }: { orders: OrderWithItems[] }) {
                 {order.customer_phone} · {order.customer_email}
               </p>
               <p className="mt-1 text-sm text-neutral-600">
-                CEP {order.cep}, nº {order.house_number}
+                {order.street ? `${order.street}, ` : ""}
+                nº {order.house_number}
+                {order.complement ? ` — ${order.complement}` : ""}
               </p>
+              <p className="text-sm text-neutral-600">
+                {order.neighborhood ? `${order.neighborhood}, ` : ""}
+                {order.city ? `${order.city} ` : ""}
+                {order.state ?? ""} · CEP {order.cep}
+              </p>
+              {order.notes ? (
+                <p className="mt-2 rounded-lg bg-amber-50 px-2 py-1 text-sm text-amber-900">
+                  Obs.: {order.notes}
+                </p>
+              ) : null}
               <p className="text-xs text-neutral-500">{formatDate(order.created_at)}</p>
             </div>
             <div className="text-right">

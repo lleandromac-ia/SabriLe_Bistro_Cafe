@@ -75,6 +75,8 @@ export async function createOrderAction(
   const availableAt = cashbackAvailableAt();
   const orderId = crypto.randomUUID();
 
+  const notes = parsed.data.notes?.trim() || null;
+
   const baseOrder = {
     id: orderId,
     customer_name: parsed.data.customer_name.trim(),
@@ -82,6 +84,11 @@ export async function createOrderAction(
     customer_email: parsed.data.customer_email.trim().toLowerCase(),
     cep: maskCep(parsed.data.cep),
     house_number: parsed.data.house_number.trim(),
+    street: parsed.data.street.trim(),
+    neighborhood: parsed.data.neighborhood.trim(),
+    city: parsed.data.city.trim(),
+    state: parsed.data.state.trim().toUpperCase(),
+    complement: parsed.data.complement?.trim() || null,
     total,
     status: "novo",
   };
@@ -93,6 +100,7 @@ export async function createOrderAction(
     cashback_earned: cashbackEarned,
     cashback_available_at: availableAt.toISOString(),
     cashback_applied: cashbackApplied,
+    notes,
   };
 
   let writer;
@@ -197,8 +205,14 @@ async function insertOrderWithFallback(
   if (!first.error) return null;
   if (!isMissingSchema(first.error)) return first.error;
 
+  const withoutNotes = { ...fullOrder };
+  delete withoutNotes.notes;
+  const mid = await writer.from("orders").insert(withoutNotes);
+  if (!mid.error) return null;
+  if (!isMissingSchema(mid.error)) return mid.error;
+
   console.warn(
-    "Colunas de cliente/cashback ausentes — gravando pedido no formato básico. Rode supabase/customers-cashback.sql.",
+    "Colunas extras ausentes — gravando pedido no formato básico.",
     first.error.message,
   );
   const second = await writer.from("orders").insert(baseOrder);

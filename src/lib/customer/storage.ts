@@ -1,4 +1,7 @@
-import type { CheckoutFormData } from "@/lib/validations/checkout";
+import {
+  emptyCheckoutValues,
+  type CheckoutFormData,
+} from "@/lib/validations/checkout";
 
 export const CUSTOMER_STORAGE_KEY = "sabrile-customer-v1";
 
@@ -9,6 +12,11 @@ export interface StoredCustomer {
   customer_email: string;
   cep: string;
   house_number: string;
+  street?: string;
+  neighborhood?: string;
+  city?: string;
+  state?: string;
+  complement?: string;
 }
 
 type Listener = () => void;
@@ -61,10 +69,16 @@ export function storedCustomerToForm(
   customer: StoredCustomer,
 ): CheckoutFormData {
   return {
+    ...emptyCheckoutValues,
     customer_name: customer.customer_name,
     customer_phone: customer.customer_phone,
     customer_email: customer.customer_email,
     cep: customer.cep,
     house_number: customer.house_number,
+    street: customer.street ?? "",
+    neighborhood: customer.neighborhood ?? "",
+    city: customer.city ?? "",
+    state: customer.state ?? "",
+    complement: customer.complement ?? "",
   };
 }

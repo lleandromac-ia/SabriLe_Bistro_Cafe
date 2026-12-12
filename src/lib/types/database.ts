@@ -53,6 +53,7 @@ export interface Order {
   cashback_earned: number;
   cashback_available_at: string | null;
   cashback_applied: number;
+  notes: string | null;
   status: OrderStatus;
   created_at: string;
 }

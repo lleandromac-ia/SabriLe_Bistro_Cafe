@@ -54,6 +54,7 @@ create table public.orders (
   cashback_earned numeric(10, 2) not null default 0,
   cashback_available_at timestamptz,
   cashback_applied numeric(10, 2) not null default 0,
+  notes text,
   status text not null default 'novo'
     check (status in ('novo', 'em_preparo', 'saiu_para_entrega', 'entregue', 'cancelado')),
   created_at timestamptz not null default now()

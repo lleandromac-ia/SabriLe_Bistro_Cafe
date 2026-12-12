@@ -12,9 +12,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { formatBRL } from "@/lib/utils/currency";
-import { maskCep, maskPhone } from "@/lib/utils/masks";
+import { maskCep, maskPhone, onlyDigits } from "@/lib/utils/masks";
+import { BRAZILIAN_STATES } from "@/lib/utils/brazilian-states";
+import { fetchAddressByCep } from "@/lib/integrations/viacep";
 import {
   checkoutSchema,
+  emptyCheckoutValues,
   type CheckoutFormData,
 } from "@/lib/validations/checkout";
 import { saveOrderConfirmation } from "@/lib/order/order-confirmation";
@@ -31,6 +34,9 @@ import {
   computeCashbackEarned,
   roundMoney,
 } from "@/lib/cashback/rules";
+
+const fieldClass =
+  "min-h-11 w-full rounded-xl border border-[#e8d5c4] bg-white px-3 text-base text-neutral-900 outline-none placeholder:text-neutral-400 focus:border-brand-warm focus:ring-2 focus:ring-brand-warm/20";
 
 export function CheckoutForm() {
   const storedCustomer = useSyncExternalStore(
@@ -55,10 +61,11 @@ function CheckoutFormFields({
   const router = useRouter();
   const { lines, subtotal, clearCart } = useCart();
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [cepError, setCepError] = useState<string | null>(null);
+  const [cepLoading, setCepLoading] = useState(false);
   const [cashbackAvailable, setCashbackAvailable] = useState(0);
   const [cashbackPending, setCashbackPending] = useState(0);
   const [applyCashback, setApplyCashback] = useState(true);
-
   const {
     register,
     handleSubmit,
@@ -69,29 +76,43 @@ function CheckoutFormFields({
     resolver: zodResolver(checkoutSchema),
     defaultValues: storedCustomer
       ? storedCustomerToForm(storedCustomer)
-      : {
-          customer_name: "",
-          customer_phone: "",
-          customer_email: "",
-          cep: "",
-          house_number: "",
-        },
+      : emptyCheckoutValues,
   });
 
   const customerId = storedCustomer?.id ?? null;
   const welcomeBack = Boolean(storedCustomer);
-
   useEffect(() => {
     if (!storedCustomer) return;
     const { id, customer_email } = storedCustomer;
     void getCheckoutProfileAction(id, customer_email).then((profile) => {
       if (!profile) return;
-      reset(storedCustomerToForm(profile.customer));
+      reset({ ...storedCustomerToForm(profile.customer), notes: "" });
       saveStoredCustomer(profile.customer);
       setCashbackAvailable(profile.cashback.available);
       setCashbackPending(profile.cashback.pending);
     });
   }, [storedCustomer, reset]);
+
+  const lookupCep = async (masked: string) => {
+    const digits = onlyDigits(masked);
+    if (digits.length !== 8) {
+      setCepError(null);
+      setCepLoading(false);
+      return;
+    }
+    setCepLoading(true);
+    setCepError(null);
+    const address = await fetchAddressByCep(digits);
+    setCepLoading(false);
+    if (!address) {
+      setCepError("CEP não encontrado. Confira os dígitos.");
+      return;
+    }
+    setValue("street", address.street, { shouldValidate: true });
+    setValue("neighborhood", address.neighborhood, { shouldValidate: true });
+    setValue("city", address.city, { shouldValidate: true });
+    setValue("state", address.state, { shouldValidate: true });
+  };
 
   const discount = applyCashback
     ? roundMoney(Math.min(cashbackAvailable, subtotal))
@@ -132,7 +153,7 @@ function CheckoutFormFields({
     return (
       <div className="rounded-2xl border border-dashed border-neutral-300 bg-white p-8 text-center">
         <p className="text-neutral-600">Seu carrinho está vazio.</p>
-        <Link href="/" className="mt-4 inline-block">
+        <Link href="/cardapio" className="mt-4 inline-block">
           <Button>Voltar ao cardápio</Button>
         </Link>
       </div>
@@ -141,64 +162,135 @@ function CheckoutFormFields({
 
   return (
     <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
-      <form onSubmit={onSubmit} className="space-y-4 rounded-2xl bg-white p-5 shadow-sm">
-        <h2 className="text-xl font-bold text-neutral-900">Seus dados</h2>
+      <form onSubmit={onSubmit} className="space-y-4">
         {welcomeBack ? (
           <p className="rounded-xl bg-brand/5 px-3 py-2 text-sm text-brand-deep">
             Bem-vindo de volta! Preenchemos seus dados do último pedido.
           </p>
-        ) : (
-          <p className="text-sm text-neutral-500">
-            No primeiro pedido salvamos seu cadastro para agilizar os próximos —
-            sem criar senha.
-          </p>
-        )}
+        ) : null}
 
-        <Input
-          label="Nome completo *"
-          {...register("customer_name")}
-          error={errors.customer_name?.message}
-          autoComplete="name"
-        />
-        <Input
-          label="Telefone *"
-          {...register("customer_phone", {
-            onChange: (e) =>
-              setValue("customer_phone", maskPhone(e.target.value), {
-                shouldValidate: true,
-              }),
-          })}
-          error={errors.customer_phone?.message}
-          inputMode="tel"
-          autoComplete="tel"
-        />
-        <Input
-          label="E-mail *"
-          type="email"
-          {...register("customer_email")}
-          error={errors.customer_email?.message}
-          autoComplete="email"
-        />
-        <div className="grid gap-4 sm:grid-cols-2">
+        <section className="space-y-4 rounded-2xl border border-[#ead9c8] bg-white p-5">
           <Input
-            label="CEP *"
-            {...register("cep", {
-              onChange: (e) =>
-                setValue("cep", maskCep(e.target.value), {
-                  shouldValidate: true,
-                }),
-            })}
-            error={errors.cep?.message}
-            inputMode="numeric"
-            autoComplete="postal-code"
+            label="Nome completo *"
+            {...register("customer_name")}
+            error={errors.customer_name?.message}
+            autoComplete="name"
           />
-          <Input
-            label="Número *"
-            {...register("house_number")}
-            error={errors.house_number?.message}
-            autoComplete="off"
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input
+              label="E-mail *"
+              type="email"
+              {...register("customer_email")}
+              error={errors.customer_email?.message}
+              autoComplete="email"
+            />
+            <Input
+              label="Telefone *"
+              placeholder="(00) 00000-0000"
+              {...register("customer_phone", {
+                onChange: (e) =>
+                  setValue("customer_phone", maskPhone(e.target.value), {
+                    shouldValidate: true,
+                  }),
+              })}
+              error={errors.customer_phone?.message}
+              inputMode="tel"
+              autoComplete="tel"
+            />
+          </div>
+        </section>
+
+        <section className="space-y-4 rounded-2xl border border-[#ead9c8] bg-white p-5">
+          <h2 className="text-lg font-bold text-brand-deep">Endereço de entrega</h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <Input
+                label="CEP *"
+                placeholder="00000-000"
+                {...register("cep", {
+                  onChange: (e) => {
+                    const masked = maskCep(e.target.value);
+                    setValue("cep", masked, { shouldValidate: true });
+                    void lookupCep(masked);
+                  },
+                })}
+                error={errors.cep?.message ?? cepError ?? undefined}
+                inputMode="numeric"
+                autoComplete="postal-code"
+              />
+              {cepLoading ? (
+                <p className="mt-1 text-xs text-neutral-500">Consultando ViaCEP…</p>
+              ) : (
+                <p className="mt-1 text-xs text-neutral-500">
+                  Digite o CEP para preencher rua, bairro, cidade e UF.
+                </p>
+              )}
+            </div>
+            <Input
+              label="Rua *"
+              {...register("street")}
+              error={errors.street?.message}
+              autoComplete="street-address"
+            />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input
+              label="Número *"
+              {...register("house_number")}
+              error={errors.house_number?.message}
+            />
+            <Input
+              label="Complemento"
+              placeholder="Apto, bloco, referência..."
+              {...register("complement")}
+              error={errors.complement?.message}
+            />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-[1.2fr_1fr_5.5rem]">
+            <Input
+              label="Bairro *"
+              {...register("neighborhood")}
+              error={errors.neighborhood?.message}
+            />
+            <Input
+              label="Cidade *"
+              {...register("city")}
+              error={errors.city?.message}
+            />
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="state" className="text-sm font-medium text-neutral-800">
+                UF *
+              </label>
+              <select
+                id="state"
+                className={fieldClass}
+                {...register("state")}
+              >
+                <option value="">--</option>
+                {BRAZILIAN_STATES.map((uf) => (
+                  <option key={uf} value={uf}>
+                    {uf}
+                  </option>
+                ))}
+              </select>
+              {errors.state?.message ? (
+                <span className="text-sm text-red-600">{errors.state.message}</span>
+              ) : null}
+            </div>
+          </div>
+        </section>
+
+        <section className="space-y-3 rounded-2xl border border-[#ead9c8] bg-white p-5">
+          <h2 className="text-lg font-bold text-brand-deep">Observações do pedido</h2>
+          <textarea
+            className={`${fieldClass} min-h-24 py-2`}
+            placeholder="Algo que devemos saber? (ex.: troco para R$ 100, interfone quebrado...)"
+            {...register("notes")}
           />
-        </div>
+          {errors.notes?.message ? (
+            <span className="text-sm text-red-600">{errors.notes.message}</span>
+          ) : null}
+        </section>
 
         {cashbackAvailable > 0 ? (
           <label className="flex items-start gap-3 rounded-2xl border border-brand-accent/30 bg-gradient-to-r from-orange-50 to-white p-3 text-sm">
