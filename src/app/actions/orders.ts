@@ -3,8 +3,19 @@
 import { revalidatePath } from "next/cache";
 import { checkoutSchema, type CheckoutFormData } from "@/lib/validations/checkout";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { maskCep, maskPhone } from "@/lib/utils/masks";
 import type { OrderStatus } from "@/lib/types/database";
+import {
+  cashbackAvailableAt,
+  computeCashbackEarned,
+  roundMoney,
+} from "@/lib/cashback/rules";
+import {
+  getCashbackSnapshotAction,
+  upsertCustomerAction,
+} from "@/app/actions/customer";
+import type { StoredCustomer } from "@/lib/customer/storage";
 
 export interface CartPayloadItem {
   menuItemId: string;
@@ -16,7 +27,11 @@ export interface CartPayloadItem {
 export interface CreatedOrderSummary {
   orderId: string;
   customerName: string;
+  subtotal: number;
+  cashbackApplied: number;
+  cashbackEarned: number;
   total: number;
+  customer: StoredCustomer | null;
   items: Array<{
     name: string;
     quantity: number;
@@ -27,6 +42,7 @@ export interface CreatedOrderSummary {
 export async function createOrderAction(
   formData: CheckoutFormData,
   cartItems: CartPayloadItem[],
+  options?: { customerId?: string | null; applyCashback?: boolean },
 ): Promise<{ success: true; summary: CreatedOrderSummary } | { success: false; error: string }> {
   if (!cartItems.length) {
     return { success: false, error: "Seu carrinho está vazio." };
@@ -37,26 +53,51 @@ export async function createOrderAction(
     return { success: false, error: "Verifique os dados do formulário." };
   }
 
-  const total = cartItems.reduce(
-    (acc, item) => acc + item.unitPrice * item.quantity,
-    0,
+  const subtotal = roundMoney(
+    cartItems.reduce((acc, item) => acc + item.unitPrice * item.quantity, 0),
   );
 
-  const supabase = await createClient();
+  const customerResult = await upsertCustomerAction(
+    parsed.data,
+    options?.customerId,
+  );
+  const customer = customerResult.success ? customerResult.customer : null;
 
-  // ID gerado aqui para não precisar de SELECT em `orders` (visitante só pode inserir).
+  let cashbackApplied = 0;
+  if (options?.applyCashback && customer) {
+    const snapshot = await getCashbackSnapshotAction(customer.id);
+    cashbackApplied = roundMoney(Math.min(snapshot.available, subtotal));
+  }
+
+  const total = roundMoney(Math.max(0, subtotal - cashbackApplied));
+  const cashbackEarned = computeCashbackEarned(subtotal);
+  const availableAt = cashbackAvailableAt();
   const orderId = crypto.randomUUID();
 
-  const { error: orderError } = await supabase.from("orders").insert({
+  const orderRow = {
     id: orderId,
+    customer_id: customer?.id ?? null,
     customer_name: parsed.data.customer_name.trim(),
     customer_phone: maskPhone(parsed.data.customer_phone),
     customer_email: parsed.data.customer_email.trim().toLowerCase(),
     cep: maskCep(parsed.data.cep),
     house_number: parsed.data.house_number.trim(),
+    subtotal,
     total,
+    cashback_earned: cashbackEarned,
+    cashback_available_at: availableAt.toISOString(),
+    cashback_applied: cashbackApplied,
     status: "novo",
-  });
+  };
+
+  let writer;
+  try {
+    writer = createAdminClient();
+  } catch {
+    writer = await createClient();
+  }
+
+  const { error: orderError } = await writer.from("orders").insert(orderRow);
 
   if (orderError) {
     console.error(orderError);
@@ -73,12 +114,10 @@ export async function createOrderAction(
     item_name: item.name,
     unit_price: item.unitPrice,
     quantity: item.quantity,
-    subtotal: item.unitPrice * item.quantity,
+    subtotal: roundMoney(item.unitPrice * item.quantity),
   }));
 
-  const { error: itemsError } = await supabase
-    .from("order_items")
-    .insert(orderItems);
+  const { error: itemsError } = await writer.from("order_items").insert(orderItems);
 
   if (itemsError) {
     console.error(itemsError);
@@ -93,11 +132,15 @@ export async function createOrderAction(
     summary: {
       orderId,
       customerName: parsed.data.customer_name.trim(),
+      subtotal,
+      cashbackApplied,
+      cashbackEarned,
       total,
+      customer,
       items: cartItems.map((item) => ({
         name: item.name,
         quantity: item.quantity,
-        subtotal: item.unitPrice * item.quantity,
+        subtotal: roundMoney(item.unitPrice * item.quantity),
       })),
     },
   };

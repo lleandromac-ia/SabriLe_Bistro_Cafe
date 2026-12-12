@@ -35,17 +35,22 @@ export async function updateSession(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const isAdminRoute = pathname.startsWith("/admin");
   const isLoginRoute = pathname === "/admin/login";
+  const isAdminRoot = pathname === "/admin" || pathname === "/admin/";
 
   if (isAdminRoute && !isLoginRoute && !user) {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = "/admin/login";
-    redirectUrl.searchParams.set("redirect", pathname);
+    redirectUrl.searchParams.set(
+      "redirect",
+      isAdminRoot ? "/admin/pedidos" : pathname,
+    );
     return NextResponse.redirect(redirectUrl);
   }
 
-  if (isLoginRoute && user) {
+  if ((isLoginRoute || isAdminRoot) && user) {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = "/admin/pedidos";
+    redirectUrl.search = "";
     return NextResponse.redirect(redirectUrl);
   }
 

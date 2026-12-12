@@ -20,8 +20,25 @@ create table public.menu_items (
   updated_at timestamptz not null default now()
 );
 
+create table public.customers (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  phone text not null,
+  email text not null unique,
+  cep text not null,
+  house_number text not null,
+  street text,
+  neighborhood text,
+  city text,
+  state text,
+  complement text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
 create table public.orders (
   id uuid primary key default gen_random_uuid(),
+  customer_id uuid references public.customers (id),
   customer_name text not null,
   customer_phone text not null,
   customer_email text not null,
@@ -32,7 +49,11 @@ create table public.orders (
   city text,
   state text,
   complement text,
+  subtotal numeric(10, 2),
   total numeric(10, 2) not null check (total >= 0),
+  cashback_earned numeric(10, 2) not null default 0,
+  cashback_available_at timestamptz,
+  cashback_applied numeric(10, 2) not null default 0,
   status text not null default 'novo'
     check (status in ('novo', 'em_preparo', 'saiu_para_entrega', 'entregue', 'cancelado')),
   created_at timestamptz not null default now()
@@ -64,11 +85,27 @@ create trigger menu_items_updated_at
   for each row
   execute function public.set_menu_items_updated_at();
 
+create or replace function public.set_customers_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+create trigger customers_updated_at
+  before update on public.customers
+  for each row
+  execute function public.set_customers_updated_at();
+
 -- ---------------------------------------------------------------------------
 -- Row Level Security
 -- ---------------------------------------------------------------------------
 
 alter table public.menu_items enable row level security;
+alter table public.customers enable row level security;
 alter table public.orders enable row level security;
 alter table public.order_items enable row level security;
 
@@ -82,6 +119,27 @@ create policy "menu_items_select_active_anon"
 -- Admins autenticados: CRUD completo no cardápio (inclui inativos)
 create policy "menu_items_all_authenticated"
   on public.menu_items
+  for all
+  to authenticated
+  using (true)
+  with check (true);
+
+-- Cliente: visitante pode cadastrar/atualizar no checkout, admin lê tudo
+create policy "customers_insert_public"
+  on public.customers
+  for insert
+  to anon, authenticated
+  with check (true);
+
+create policy "customers_update_public"
+  on public.customers
+  for update
+  to anon, authenticated
+  using (true)
+  with check (true);
+
+create policy "customers_all_authenticated"
+  on public.customers
   for all
   to authenticated
   using (true)
@@ -127,10 +185,12 @@ create policy "order_items_select_authenticated"
 grant usage on schema public to anon, authenticated;
 
 grant select on public.menu_items to anon;
+grant insert, update on public.customers to anon;
 grant insert on public.orders to anon;
 grant insert on public.order_items to anon;
 
 grant select, insert, update, delete on public.menu_items to authenticated;
+grant select, insert, update, delete on public.customers to authenticated;
 grant select, insert, update on public.orders to authenticated;
 grant select, insert on public.order_items to authenticated;
 

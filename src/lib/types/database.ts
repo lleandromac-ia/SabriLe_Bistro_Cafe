@@ -19,8 +19,25 @@ export interface MenuItem {
   updated_at: string;
 }
 
+export interface Customer {
+  id: string;
+  name: string;
+  phone: string;
+  email: string;
+  cep: string;
+  house_number: string;
+  street: string | null;
+  neighborhood: string | null;
+  city: string | null;
+  state: string | null;
+  complement: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Order {
   id: string;
+  customer_id: string | null;
   customer_name: string;
   customer_phone: string;
   customer_email: string;
@@ -31,7 +48,11 @@ export interface Order {
   city: string | null;
   state: string | null;
   complement: string | null;
+  subtotal: number | null;
   total: number;
+  cashback_earned: number;
+  cashback_available_at: string | null;
+  cashback_applied: number;
   status: OrderStatus;
   created_at: string;
 }

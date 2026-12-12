@@ -63,16 +63,29 @@ export function OrderSuccessView() {
         ))}
       </ul>
 
+      {summary.cashbackApplied > 0 ? (
+        <p className="mt-3 text-sm text-green-700">
+          Cashback usado: {formatBRL(summary.cashbackApplied)}
+        </p>
+      ) : null}
+
       <div className="mt-4 flex items-center justify-between">
         <span className="font-medium text-neutral-700">
-          Total pago na entrega*
+          Total a pagar na entrega*
         </span>
         <span className="text-xl font-bold text-brand">
           {formatBRL(summary.total)}
         </span>
       </div>
+      {summary.cashbackEarned > 0 ? (
+        <p className="mt-3 rounded-xl bg-orange-50 px-3 py-2 text-sm text-brand-deep">
+          Você ganhou {formatBRL(summary.cashbackEarned)} de cashback (10%).
+          Ele fica disponível em 24h para o próximo pedido.
+        </p>
+      ) : null}
       <p className="mt-2 text-xs text-neutral-500">
-        * Pagamento online será habilitado em uma próxima versão.
+        * Pagamento online será habilitado em uma próxima versão. Seus dados
+        ficam salvos neste aparelho para o próximo pedido.
       </p>
 
       <Link href="/" className="mt-6 block">

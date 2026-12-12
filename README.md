@@ -40,6 +40,12 @@ Isso cria tabelas, políticas RLS, **GRANTs** e dados de exemplo (seed).
 
 Se o cardápio ficar vazio e o console mostrar `permission denied for table menu_items`, execute também `supabase/grants-fix.sql` no SQL Editor.
 
+Para cadastro de cliente + cashback (10% após 24h) em um projeto que já rodou o schema antigo, execute:
+
+`supabase/customers-cashback.sql`
+
+A chave **service_role / secret** (`SUPABASE_SERVICE_ROLE_KEY` no `.env.local`) é usada no servidor para upsert do cliente e cálculo de cashback, sem expor pedidos de outras pessoas.
+
 ### 4. Usuário administrador
 
 No Supabase: **Authentication** → **Users** → **Add user** → e-mail e senha.
@@ -79,6 +85,8 @@ supabase/schema.sql    # DDL + RLS + seed
 - Cardápio em `/` com abas Pratos / Bebidas
 - Carrinho (drawer desktop, barra inferior mobile)
 - Checkout em `/checkout` com validação Zod e máscaras de telefone/CEP
+- Cadastro do cliente no primeiro pedido (sem senha); próximos pedidos vêm preenchidos
+- Cashback de 10% do subtotal, liberado 24h depois, aplicável no próximo pedido
 - Confirmação em `/pedido/sucesso` (resumo via `sessionStorage`)
 
 ### Administrador
@@ -94,7 +102,7 @@ supabase/schema.sql    # DDL + RLS + seed
 
 ## Fora do escopo (preparado para evoluir)
 
-- Pagamento online, taxa de entrega, cupons, cadastro de cliente
+- Pagamento online, taxa de entrega, cupons
 - ViaCEP: campos no banco + `src/lib/integrations/viacep.ts` com função comentada
 
 ## Scripts

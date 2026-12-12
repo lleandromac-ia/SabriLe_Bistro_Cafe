@@ -32,8 +32,12 @@ export function AdminLoginForm() {
         return;
       }
 
-      const redirect = searchParams.get("redirect") || "/admin/pedidos";
-      router.replace(redirect);
+      const next = searchParams.get("redirect");
+      const dest =
+        next && next.startsWith("/admin/") && next !== "/admin/login"
+          ? next
+          : "/admin/pedidos";
+      router.replace(dest);
       router.refresh();
     } catch {
       setError("Não foi possível entrar. Verifique a configuração do Supabase.");

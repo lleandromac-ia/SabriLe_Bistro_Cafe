@@ -73,6 +73,16 @@ export function OrdersAdminPanel({ orders }: { orders: OrderWithItems[] }) {
               <p className="text-xl font-bold text-brand">
                 {formatBRL(Number(order.total))}
               </p>
+              {Number(order.cashback_applied) > 0 ? (
+                <p className="text-xs text-green-700">
+                  Cashback −{formatBRL(Number(order.cashback_applied))}
+                </p>
+              ) : null}
+              {Number(order.cashback_earned) > 0 ? (
+                <p className="text-xs text-neutral-500">
+                  Gera {formatBRL(Number(order.cashback_earned))} (24h)
+                </p>
+              ) : null}
               <label className="mt-2 block text-xs text-neutral-500">
                 Status
                 <select
