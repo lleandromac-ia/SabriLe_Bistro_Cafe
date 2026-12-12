@@ -30,6 +30,15 @@ body {
   font-family: var(--font-geist-sans), system-ui, sans-serif;
 }
 
+/*
+  Tailwind 4 aplica field-sizing: content nos textareas (preflight).
+  No Chrome o placeholder fica sobre o texto digitado e parece que o campo
+  não aceita input. Campo de observações do checkout depende disto.
+*/
+textarea {
+  field-sizing: fixed;
+}
+
 /* —— Área do cliente: ambiente quente e contrastante —— */
 .customer-experience {
   background: linear-gradient(

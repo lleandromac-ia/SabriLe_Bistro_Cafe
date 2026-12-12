@@ -71,6 +71,7 @@ function CheckoutFormFields({
     handleSubmit,
     formState: { errors, isSubmitting },
     setValue,
+    getValues,
     reset,
   } = useForm<CheckoutFormData>({
     resolver: zodResolver(checkoutSchema),
@@ -84,14 +85,21 @@ function CheckoutFormFields({
   useEffect(() => {
     if (!storedCustomer) return;
     const { id, customer_email } = storedCustomer;
+    let cancelled = false;
     void getCheckoutProfileAction(id, customer_email).then((profile) => {
-      if (!profile) return;
-      reset({ ...storedCustomerToForm(profile.customer), notes: "" });
+      if (!profile || cancelled) return;
+      reset({
+        ...storedCustomerToForm(profile.customer),
+        notes: getValues("notes"),
+      });
       saveStoredCustomer(profile.customer);
       setCashbackAvailable(profile.cashback.available);
       setCashbackPending(profile.cashback.pending);
     });
-  }, [storedCustomer, reset]);
+    return () => {
+      cancelled = true;
+    };
+  }, [storedCustomer?.id, storedCustomer?.customer_email, getValues, reset]);
 
   const lookupCep = async (masked: string) => {
     const digits = onlyDigits(masked);
@@ -282,9 +290,15 @@ function CheckoutFormFields({
 
         <section className="space-y-3 rounded-2xl border border-[#ead9c8] bg-white p-5">
           <h2 className="text-lg font-bold text-brand-deep">Observações do pedido</h2>
+          <label htmlFor="order-notes" className="sr-only">
+            Observações do pedido
+          </label>
           <textarea
-            className={`${fieldClass} min-h-24 py-2`}
+            id="order-notes"
+            rows={4}
+            className="relative z-10 min-h-28 w-full resize-y rounded-xl border border-[#e8d5c4] bg-white px-3 py-2.5 text-base leading-relaxed text-neutral-900 caret-neutral-900 outline-none [field-sizing:fixed] placeholder:text-neutral-400 focus:border-brand-warm focus:ring-2 focus:ring-brand-warm/20"
             placeholder="Algo que devemos saber? (ex.: troco para R$ 100, interfone quebrado...)"
+            autoComplete="off"
             {...register("notes")}
           />
           {errors.notes?.message ? (
