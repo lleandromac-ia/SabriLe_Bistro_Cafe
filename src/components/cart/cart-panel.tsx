@@ -23,30 +23,16 @@ export function CartPanel() {
 
   return (
     <>
-      {itemCount > 0 ? (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#140c0a]/90 p-3 backdrop-blur-md lg:hidden">
-          <button
-            type="button"
-            className="flex w-full items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-brand to-brand-dark px-4 py-3.5 text-left text-white shadow-[0_8px_32px_rgba(234,29,44,0.45)]"
-            onClick={() => cartDrawerStore.setOpen(true)}
-          >
-            <span className="font-semibold">
-              {itemCount} {itemCount === 1 ? "item" : "itens"} no carrinho
-            </span>
-            <span className="font-bold">{formatBRL(subtotal)}</span>
-          </button>
-        </div>
-      ) : null}
-
       {drawerOpen ? (
-        <div className="fixed inset-0 z-50 flex justify-end">
+        <div className="fixed inset-0 z-50 flex items-end justify-end md:items-stretch">
           <button
             type="button"
             className="absolute inset-0 bg-black/40"
             aria-label="Fechar carrinho"
             onClick={close}
           />
-          <aside className="relative flex h-full w-full max-w-md flex-col bg-white text-neutral-900 shadow-2xl lg:max-w-lg">
+          <aside className="relative flex h-[min(92dvh,100%)] w-full max-w-md flex-col rounded-t-3xl bg-white text-neutral-900 shadow-2xl md:h-full md:rounded-none lg:max-w-lg">
+            <div className="mx-auto mt-2 h-1.5 w-12 rounded-full bg-neutral-200 md:hidden" />
             <div className="flex items-center justify-between border-b border-neutral-200 px-5 py-4">
               <h2 className="text-lg font-bold">Seu carrinho</h2>
               <Button variant="ghost" onClick={close}>
@@ -113,20 +99,24 @@ export function CartPanel() {
                       </div>
                     </div>
                   ))}
-                  <div className="flex items-center justify-between pt-2 text-base">
-                    <span className="text-neutral-600">Total</span>
-                    <span className="text-xl font-bold text-neutral-900">
-                      {formatBRL(subtotal)}
-                    </span>
-                  </div>
-                  <Link href="/checkout" className="block" onClick={close}>
-                    <Button size="lg" className="w-full">
-                      Finalizar pedido
-                    </Button>
-                  </Link>
                 </div>
               )}
             </div>
+            {itemCount > 0 ? (
+              <div className="border-t border-neutral-200 px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                <div className="mb-3 flex items-center justify-between text-base">
+                  <span className="text-neutral-600">Total</span>
+                  <span className="text-xl font-bold text-neutral-900">
+                    {formatBRL(subtotal)}
+                  </span>
+                </div>
+                <Link href="/checkout" className="block" onClick={close}>
+                  <Button size="lg" className="w-full">
+                    Finalizar pedido
+                  </Button>
+                </Link>
+              </div>
+            ) : null}
           </aside>
         </div>
       ) : null}

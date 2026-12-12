@@ -1,12 +1,12 @@
 import { MyOrdersList } from "@/components/orders/my-orders-list";
 
 export const metadata = {
-  title: "Meus pedidos — SabriLê Café & Bistrô",
+  title: "Meus pedidos",
 };
 
 export default function MyOrdersPage() {
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8 pb-28 lg:pb-12">
+    <main className="pb-app mx-auto max-w-3xl px-4 py-8">
       <section className="customer-menu-panel rounded-[2rem] p-5 md:p-8">
         <p className="text-xs font-bold uppercase tracking-widest text-brand-warm">
           Acompanhe

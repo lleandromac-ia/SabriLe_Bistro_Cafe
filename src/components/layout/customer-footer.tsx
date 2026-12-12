@@ -4,7 +4,7 @@ import { SITE } from "@/lib/site";
 
 export function CustomerFooter() {
   return (
-    <footer className="mt-auto bg-[#7a2e14] text-[#f7efe6]">
+    <footer className="mt-auto hidden bg-[#7a2e14] text-[#f7efe6] md:block">
       <div className="mx-auto grid max-w-6xl gap-10 px-6 py-12 md:grid-cols-3 md:gap-8">
         <div>
           <BrandMark variant="dark" />

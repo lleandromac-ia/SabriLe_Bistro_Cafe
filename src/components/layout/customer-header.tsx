@@ -21,13 +21,13 @@ export function CustomerHeader() {
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[#eadfd0] bg-[#fbf6ee]/95 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 md:py-3.5">
+    <header className="sticky top-0 z-30 border-b border-[#eadfd0] bg-[#fbf6ee]/95 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 md:py-3.5">
         <Link href="/" className="shrink-0" aria-label="SabriLê — início">
           <BrandMark />
         </Link>
 
-        <nav className="order-3 flex w-full items-center justify-center gap-1 overflow-x-auto pb-1 md:order-none md:w-auto md:pb-0">
+        <nav className="hidden items-center justify-center gap-1 md:flex">
           {links.map((link) => (
             <Link
               key={link.href}
@@ -46,7 +46,7 @@ export function CustomerHeader() {
         <button
           type="button"
           onClick={() => cartDrawerStore.setOpen(true)}
-          className="relative flex h-11 w-11 items-center justify-center rounded-full bg-[#6b2c14] text-white shadow-sm transition hover:brightness-110"
+          className="relative hidden h-11 w-11 items-center justify-center rounded-full bg-[#6b2c14] text-white shadow-sm transition hover:brightness-110 md:flex"
           aria-label="Abrir carrinho"
         >
           🛍️

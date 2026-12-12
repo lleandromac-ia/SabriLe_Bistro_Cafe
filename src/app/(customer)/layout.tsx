@@ -3,6 +3,7 @@ import { CartPanel } from "@/components/cart/cart-panel";
 import { CustomerFooter } from "@/components/layout/customer-footer";
 import { CustomerHeader } from "@/components/layout/customer-header";
 import { CustomerShell } from "@/components/layout/customer-shell";
+import { CustomerTabBar } from "@/components/layout/customer-tab-bar";
 
 export default function CustomerLayout({
   children,
@@ -12,10 +13,11 @@ export default function CustomerLayout({
   return (
     <CustomerShell>
       <CartProvider>
-        <div className="flex min-h-screen flex-col">
+        <div className="flex min-h-dvh flex-col">
           <CustomerHeader />
           <div className="flex-1">{children}</div>
           <CustomerFooter />
+          <CustomerTabBar />
           <CartPanel />
         </div>
       </CartProvider>

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -13,8 +13,31 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SabriLe Bistro Café — Peça online",
-  description: "Cardápio e pedidos online do SabriLe Bistro Café.",
+  applicationName: "SabriLê",
+  title: {
+    default: "SabriLê Café & Bistrô",
+    template: "%s — SabriLê",
+  },
+  description: "Peça cafés, brunch e pratos do bistrô pelo celular, como num aplicativo.",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    title: "SabriLê",
+    statusBarStyle: "black-translucent",
+  },
+  formatDetection: {
+    telephone: false,
+  },
+  icons: {
+    apple: "/apple-icon",
+  },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#EA1D2C",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

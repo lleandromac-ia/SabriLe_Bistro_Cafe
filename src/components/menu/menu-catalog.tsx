@@ -21,7 +21,7 @@ export function MenuCatalog({ items }: { items: MenuItem[] }) {
 
   return (
     <div className="space-y-7">
-      <div className="flex gap-2 rounded-2xl border border-brand-accent/20 bg-gradient-to-r from-white to-orange-50/80 p-1.5 shadow-inner">
+      <div className="sticky top-[calc(env(safe-area-inset-top)+3.4rem)] z-20 flex gap-2 rounded-2xl border border-brand-accent/20 bg-gradient-to-r from-white to-orange-50/95 p-1.5 shadow-inner backdrop-blur-md md:static md:top-auto">
         {tabs.map((t) => {
           const active = tab === t.id;
           return (

@@ -5,7 +5,7 @@ import { SITE } from "@/lib/site";
 
 export default function HomePage() {
   return (
-    <main className="pb-24 lg:pb-0">
+    <main className="pb-app">
       <section className="relative overflow-hidden px-4 pb-10 pt-6 md:px-6 md:pt-10">
         <div className="absolute inset-0 -z-10 opacity-35">
           <Image

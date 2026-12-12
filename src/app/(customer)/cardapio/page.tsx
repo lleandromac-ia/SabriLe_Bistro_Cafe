@@ -3,12 +3,12 @@ import { MenuSection } from "@/components/menu/menu-section";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const metadata = {
-  title: "Cardápio — SabriLê Café & Bistrô",
+  title: "Cardápio",
 };
 
 export default function CardapioPage() {
   return (
-    <main className="mx-auto max-w-6xl pb-28 pt-6 lg:pb-12">
+    <main className="pb-app mx-auto max-w-6xl pt-6">
       <section className="customer-menu-panel mx-4 rounded-[2rem] px-4 py-8 md:mx-6 md:px-8">
         <div className="mb-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
