@@ -88,11 +88,18 @@ export function OrderSuccessView() {
         ficam salvos neste aparelho para o próximo pedido.
       </p>
 
-      <Link href="/" className="mt-6 block">
-        <Button size="lg" className="w-full">
-          Fazer novo pedido
-        </Button>
-      </Link>
+      <div className="mt-6 grid gap-3 sm:grid-cols-2">
+        <Link href="/meus-pedidos">
+          <Button size="lg" variant="secondary" className="w-full">
+            Acompanhar pedido
+          </Button>
+        </Link>
+        <Link href="/cardapio">
+          <Button size="lg" className="w-full">
+            Fazer novo pedido
+          </Button>
+        </Link>
+      </div>
     </div>
   );
 }

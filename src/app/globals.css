@@ -96,7 +96,7 @@ body {
 }
 
 .customer-glass-header {
-  background: rgba(20, 12, 10, 0.72);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(251, 246, 238, 0.95);
+  border-bottom: 1px solid #eadfd0;
   backdrop-filter: blur(16px);
 }

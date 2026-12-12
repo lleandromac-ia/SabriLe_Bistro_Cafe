@@ -1,33 +1,70 @@
-import Image from "next/image";
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useSyncExternalStore } from "react";
+import { BrandMark } from "@/components/layout/brand-mark";
+import { useCart } from "@/context/cart-context";
+import { cartDrawerStore } from "@/lib/cart/drawer-store";
+
+const links = [
+  { href: "/", label: "Início" },
+  { href: "/cardapio", label: "Cardápio" },
+  { href: "/meus-pedidos", label: "Meus pedidos" },
+];
 
 export function CustomerHeader() {
+  const pathname = usePathname();
+  const { itemCount } = useCart();
+
+  const isActive = (href: string) =>
+    href === "/" ? pathname === "/" : pathname.startsWith(href);
+
   return (
-    <header className="customer-glass-header sticky top-0 z-30">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 md:py-4">
-        <Link href="/" className="flex items-center gap-3">
-          <div className="relative h-12 w-12 overflow-hidden rounded-full ring-2 ring-brand-accent/70 shadow-[0_0_20px_rgba(206,145,72,0.45)]">
-            <Image
-              src="/branding/sabrile-layout.jpg"
-              alt="SabriLe Bistro Café"
-              fill
-              className="object-cover"
-              sizes="48px"
-              priority
-            />
-          </div>
-          <div>
-            <p className="text-lg font-bold leading-tight text-white">
-              SabriLe Bistro Café
-            </p>
-            <p className="text-xs text-white/60">Delivery com sabor de bistrô</p>
-          </div>
+    <header className="sticky top-0 z-30 border-b border-[#eadfd0] bg-[#fbf6ee]/95 backdrop-blur">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 md:py-3.5">
+        <Link href="/" className="shrink-0" aria-label="SabriLê — início">
+          <BrandMark />
         </Link>
-        <span className="hidden rounded-full border border-brand-accent/40 bg-brand-accent/15 px-3 py-1 text-xs font-semibold text-brand-accent sm:inline">
-          Aberto agora
-        </span>
+
+        <nav className="order-3 flex w-full items-center justify-center gap-1 overflow-x-auto pb-1 md:order-none md:w-auto md:pb-0">
+          {links.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${
+                isActive(link.href)
+                  ? "bg-[#f3e6d4] text-[#6b2c14]"
+                  : "text-[#8a6a55] hover:text-[#6b2c14]"
+              }`}
+            >
+              {link.label}
+            </Link>
+          ))}
+        </nav>
+
+        <button
+          type="button"
+          onClick={() => cartDrawerStore.setOpen(true)}
+          className="relative flex h-11 w-11 items-center justify-center rounded-full bg-[#6b2c14] text-white shadow-sm transition hover:brightness-110"
+          aria-label="Abrir carrinho"
+        >
+          🛍️
+          {itemCount > 0 ? (
+            <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold">
+              {itemCount}
+            </span>
+          ) : null}
+        </button>
       </div>
-      <div className="h-1 bg-gradient-to-r from-brand via-brand-accent to-brand-warm" />
     </header>
+  );
+}
+
+export function useCartDrawerOpen() {
+  return useSyncExternalStore(
+    cartDrawerStore.subscribe,
+    cartDrawerStore.getSnapshot,
+    cartDrawerStore.getServerSnapshot,
   );
 }
