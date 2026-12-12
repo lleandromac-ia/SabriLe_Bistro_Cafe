@@ -84,10 +84,10 @@ export function CartPanel() {
 
   return (
     <>
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-neutral-200 bg-white p-3 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#140c0a]/90 p-3 backdrop-blur-md lg:hidden">
         <button
           type="button"
-          className="flex w-full items-center justify-between gap-3 rounded-2xl bg-brand px-4 py-3 text-left text-white"
+          className="flex w-full items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-brand to-brand-dark px-4 py-3.5 text-left text-white shadow-[0_8px_32px_rgba(234,29,44,0.45)]"
           onClick={() => setDrawerOpen(true)}
         >
           <span className="font-semibold">
@@ -100,7 +100,7 @@ export function CartPanel() {
       <button
         type="button"
         onClick={() => setDrawerOpen(true)}
-        className="fixed bottom-6 right-6 z-40 hidden items-center gap-3 rounded-2xl bg-brand px-5 py-3 text-white shadow-lg transition hover:bg-brand-dark lg:flex"
+        className="fixed bottom-6 right-6 z-40 hidden items-center gap-3 rounded-2xl bg-gradient-to-r from-brand to-brand-dark px-5 py-3.5 text-white shadow-[0_12px_40px_rgba(234,29,44,0.4)] transition hover:brightness-110 lg:flex"
       >
         <span className="font-semibold">Carrinho ({itemCount})</span>
         <span className="font-bold">{formatBRL(subtotal)}</span>

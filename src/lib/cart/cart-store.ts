@@ -10,6 +10,9 @@ export interface CartLine {
 
 const STORAGE_KEY = "sabrile-cart-v1";
 
+/** Referência estável exigida por useSyncExternalStore no SSR. */
+export const EMPTY_CART_LINES: CartLine[] = [];
+
 type Listener = () => void;
 
 function readStorage(): CartLine[] {
@@ -25,7 +28,7 @@ function readStorage(): CartLine[] {
 }
 
 class CartStore {
-  private lines: CartLine[] = [];
+  private lines: CartLine[] = EMPTY_CART_LINES;
   private listeners = new Set<Listener>();
   private hydrated = false;
 
@@ -34,15 +37,19 @@ class CartStore {
     return () => this.listeners.delete(listener);
   };
 
+  private snapshot(): CartLine[] {
+    return this.lines.length === 0 ? EMPTY_CART_LINES : this.lines;
+  }
+
   getSnapshot = (): CartLine[] => {
     if (typeof window !== "undefined" && !this.hydrated) {
       this.hydrated = true;
       this.lines = readStorage();
     }
-    return this.lines;
+    return this.snapshot();
   };
 
-  getServerSnapshot = (): CartLine[] => [];
+  getServerSnapshot = (): CartLine[] => EMPTY_CART_LINES;
 
   private emit() {
     this.listeners.forEach((listener) => listener());
@@ -101,7 +108,7 @@ class CartStore {
 
   clearCart() {
     this.ensureHydrated();
-    this.lines = [];
+    this.lines = EMPTY_CART_LINES;
     this.persist();
     this.emit();
   }

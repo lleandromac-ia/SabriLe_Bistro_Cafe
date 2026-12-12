@@ -14,38 +14,45 @@ export function MenuCatalog({ items }: { items: MenuItem[] }) {
     [items, tab],
   );
 
-  const tabs: { id: Tab; label: string }[] = [
-    { id: "prato", label: "Pratos" },
-    { id: "bebida", label: "Bebidas" },
+  const tabs: { id: Tab; label: string; emoji: string }[] = [
+    { id: "prato", label: "Pratos", emoji: "🍽️" },
+    { id: "bebida", label: "Bebidas", emoji: "☕" },
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="flex gap-2 rounded-2xl bg-neutral-100 p-1">
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setTab(t.id)}
-            className={`flex-1 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors ${
-              tab === t.id
-                ? "bg-white text-brand shadow-sm"
-                : "text-neutral-600 hover:text-neutral-900"
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
+    <div className="space-y-7">
+      <div className="flex gap-2 rounded-2xl border border-brand-accent/20 bg-gradient-to-r from-white to-orange-50/80 p-1.5 shadow-inner">
+        {tabs.map((t) => {
+          const active = tab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition-all ${
+                active
+                  ? "bg-gradient-to-br from-brand to-brand-dark text-white shadow-lg shadow-brand/30"
+                  : "text-neutral-600 hover:bg-white/80 hover:text-brand-deep"
+              }`}
+            >
+              <span aria-hidden>{t.emoji}</span>
+              {t.label}
+            </button>
+          );
+        })}
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-neutral-300 bg-white p-10 text-center">
-          <p className="text-neutral-600">
-            Nenhum item cadastrado ainda nesta categoria.
+        <div className="rounded-3xl border border-dashed border-brand-accent/40 bg-white/70 p-12 text-center">
+          <p className="text-lg font-semibold text-brand-deep">
+            Nenhum item nesta categoria ainda
+          </p>
+          <p className="mt-1 text-sm text-neutral-600">
+            Volte em breve — o chef está preparando novidades.
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((item) => (
             <MenuItemCard key={item.id} item={item} />
           ))}

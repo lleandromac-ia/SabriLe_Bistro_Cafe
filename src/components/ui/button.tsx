@@ -2,7 +2,7 @@ import { type ButtonHTMLAttributes } from "react";
 
 const variants = {
   primary:
-    "bg-brand text-white hover:bg-brand-dark shadow-sm disabled:opacity-50",
+    "bg-gradient-to-br from-brand to-brand-dark text-white hover:brightness-110 shadow-md shadow-brand/25 disabled:opacity-50",
   secondary:
     "bg-white text-neutral-800 border border-neutral-200 hover:bg-neutral-50",
   ghost: "text-neutral-700 hover:bg-neutral-100",
@@ -28,7 +28,7 @@ export function Button({
 }: ButtonProps) {
   return (
     <button
-      className={`inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-colors ${variants[variant]} ${sizes[size]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-all ${variants[variant]} ${sizes[size]} ${className}`}
       {...props}
     />
   );

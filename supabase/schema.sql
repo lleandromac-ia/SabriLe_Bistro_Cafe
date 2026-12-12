@@ -121,6 +121,20 @@ create policy "order_items_select_authenticated"
   using (true);
 
 -- ---------------------------------------------------------------------------
+-- Privilégios (obrigatório: sem GRANT, RLS sozinho retorna 42501)
+-- ---------------------------------------------------------------------------
+
+grant usage on schema public to anon, authenticated;
+
+grant select on public.menu_items to anon;
+grant insert on public.orders to anon;
+grant insert on public.order_items to anon;
+
+grant select, insert, update, delete on public.menu_items to authenticated;
+grant select, insert, update on public.orders to authenticated;
+grant select, insert on public.order_items to authenticated;
+
+-- ---------------------------------------------------------------------------
 -- Seed (cardápio de exemplo)
 -- ---------------------------------------------------------------------------
 

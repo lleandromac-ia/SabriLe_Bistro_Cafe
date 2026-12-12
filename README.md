@@ -36,7 +36,9 @@ No Supabase, abra **SQL Editor** e execute o arquivo completo:
 
 `supabase/schema.sql`
 
-Isso cria tabelas, políticas RLS e dados de exemplo (seed).
+Isso cria tabelas, políticas RLS, **GRANTs** e dados de exemplo (seed).
+
+Se o cardápio ficar vazio e o console mostrar `permission denied for table menu_items`, execute também `supabase/grants-fix.sql` no SQL Editor.
 
 ### 4. Usuário administrador
 
