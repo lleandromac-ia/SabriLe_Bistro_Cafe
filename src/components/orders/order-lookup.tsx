@@ -14,6 +14,12 @@ import {
   subscribeStoredCustomer,
 } from "@/lib/customer/storage";
 import { formatOrderCode, normalizeOrderCode } from "@/lib/orders/code";
+import {
+  getCustomerOrders,
+  getCustomerOrdersVersion,
+  subscribeCustomerOrders,
+  watchOrderCode,
+} from "@/lib/orders/customer-live-store";
 
 export function OrderLookup() {
   const searchParams = useSearchParams();
@@ -30,6 +36,23 @@ export function OrderLookup() {
   const [error, setError] = useState<string | null>(null);
   const [order, setOrder] = useState<TrackedOrder | null>(null);
   const [recents, setRecents] = useState<{ code: string; id: string }[]>([]);
+  const liveVersion = useSyncExternalStore(
+    subscribeCustomerOrders,
+    getCustomerOrdersVersion,
+    () => "0",
+  );
+  const liveMatch = order
+    ? getCustomerOrders().find(
+        (item) => item.id === order.id || item.code === order.code,
+      )
+    : null;
+  const displayed = liveMatch ?? order;
+  const recentsShown = getCustomerOrders().length
+    ? getCustomerOrders()
+        .slice(0, 6)
+        .map((item) => ({ id: item.id, code: item.code }))
+    : recents;
+  void liveVersion;
 
   const lookup = useCallback(async (raw: string, silent = false) => {
     const normalized = normalizeOrderCode(raw);
@@ -55,6 +78,7 @@ export function OrderLookup() {
     setError(null);
     setOrder(result.order);
     setCode(result.order.code);
+    watchOrderCode(result.order.code);
   }, []);
 
   useEffect(() => {
@@ -74,17 +98,6 @@ export function OrderLookup() {
     });
   }, [stored]);
 
-  useEffect(() => {
-    if (!order || order.status === "entregue" || order.status === "cancelado") {
-      return;
-    }
-    const currentCode = order.code;
-    const timer = window.setInterval(() => {
-      void lookup(currentCode, true);
-    }, 5000);
-    return () => window.clearInterval(timer);
-  }, [lookup, order?.code, order?.status]);
-
   return (
     <section id="consultar" className="scroll-mt-24">
       <p className="text-xs font-bold uppercase tracking-widest text-brand-warm">
@@ -95,7 +108,7 @@ export function OrderLookup() {
       </h2>
       <p className="mt-1 text-sm text-neutral-600">
         Use o código gerado com <strong>#</strong>{" "}
-        (ex.: {recents[0]?.code ?? "#1964c008"}) para ver o andamento: recebido,
+        (ex.: {recentsShown[0]?.code ?? "#1964c008"}) para ver o andamento: recebido,
         em preparo, saiu para entrega e entregue.
       </p>
 
@@ -127,9 +140,9 @@ export function OrderLookup() {
         </Button>
       </form>
 
-      {recents.length ? (
+      {recentsShown.length ? (
         <div className="mt-3 flex flex-wrap gap-2">
-          {recents.map((item) => (
+          {recentsShown.map((item) => (
             <button
               key={item.id}
               type="button"
@@ -151,9 +164,9 @@ export function OrderLookup() {
         </p>
       ) : null}
 
-      {order ? (
+      {displayed ? (
         <div className="mt-5">
-          <OrderTrackingCard order={order} />
+          <OrderTrackingCard order={displayed} />
         </div>
       ) : null}
     </section>

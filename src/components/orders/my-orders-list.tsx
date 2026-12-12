@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { getMyOrdersAction } from "@/app/actions/my-orders";
+import { useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import {
@@ -11,9 +10,12 @@ import {
   subscribeStoredCustomer,
 } from "@/lib/customer/storage";
 import { OrderTrackingCard } from "@/components/orders/order-tracking-card";
-import { toTrackedOrder } from "@/lib/orders/code";
-import type { OrderWithItems } from "@/lib/types/database";
-import { useSyncExternalStore } from "react";
+import {
+  getCustomerOrders,
+  getCustomerOrdersVersion,
+  isCustomerOrdersSeeded,
+  subscribeCustomerOrders,
+} from "@/lib/orders/customer-live-store";
 
 export function MyOrdersList() {
   const stored = useSyncExternalStore(
@@ -21,25 +23,14 @@ export function MyOrdersList() {
     getStoredCustomerSnapshot,
     getStoredCustomerServerSnapshot,
   );
-  const [orders, setOrders] = useState<OrderWithItems[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!stored) return;
-    let cancelled = false;
-    void getMyOrdersAction(stored.customer_email, stored.id).then((list) => {
-      if (cancelled) return;
-      setOrders(list);
-      setError(null);
-    }).catch(() => {
-      if (cancelled) return;
-      setError("Não foi possível carregar seus pedidos.");
-      setOrders([]);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [stored]);
+  const version = useSyncExternalStore(
+    subscribeCustomerOrders,
+    getCustomerOrdersVersion,
+    () => "0",
+  );
+  void version;
+  const orders = getCustomerOrders();
+  const seeded = isCustomerOrdersSeeded();
 
   if (!stored) {
     return (
@@ -57,19 +48,11 @@ export function MyOrdersList() {
     );
   }
 
-  if (orders === null) {
+  if (!seeded) {
     return (
       <div className="flex justify-center py-12">
         <Spinner />
       </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">
-        {error}
-      </p>
     );
   }
 
@@ -88,7 +71,7 @@ export function MyOrdersList() {
     <ul className="space-y-4">
       {orders.map((order) => (
         <li key={order.id}>
-          <OrderTrackingCard order={toTrackedOrder(order)} />
+          <OrderTrackingCard order={order} />
         </li>
       ))}
     </ul>

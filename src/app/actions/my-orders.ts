@@ -1,5 +1,6 @@
 "use server";
 
+import { io } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { OrderItem, OrderWithItems } from "@/lib/types/database";
@@ -8,6 +9,7 @@ export async function getMyOrdersAction(
   email: string,
   customerId?: string | null,
 ): Promise<OrderWithItems[]> {
+  await io();
   const normalized = email.trim().toLowerCase();
   if (!normalized && !customerId) return [];
 

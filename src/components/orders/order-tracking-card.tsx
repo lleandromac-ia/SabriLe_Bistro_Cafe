@@ -1,5 +1,12 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
 import { OrderStatusFlow } from "@/components/orders/order-status-flow";
 import type { TrackedOrder } from "@/lib/orders/code";
+import {
+  getHighlightedStatusIds,
+  subscribeHighlightedStatus,
+} from "@/lib/orders/customer-live-store";
 import { formatBRL } from "@/lib/utils/currency";
 import {
   ORDER_STATUS_LABELS,
@@ -23,9 +30,21 @@ function formatDate(iso: string) {
 
 export function OrderTrackingCard({ order }: { order: TrackedOrder }) {
   const status = order.status;
+  const highlightedKey = useSyncExternalStore(
+    subscribeHighlightedStatus,
+    getHighlightedStatusIds,
+    () => "",
+  );
+  const highlighted = highlightedKey.split(",").includes(order.id);
 
   return (
-    <article className="rounded-2xl border border-[#ead9c8] bg-white p-5 shadow-sm">
+    <article
+      className={`rounded-2xl border bg-white p-5 shadow-sm transition-all ${
+        highlighted
+          ? "border-brand ring-2 ring-brand/30"
+          : "border-[#ead9c8]"
+      }`}
+    >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="font-mono text-lg font-extrabold tracking-wide text-brand-deep">

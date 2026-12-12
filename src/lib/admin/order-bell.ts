@@ -1,4 +1,9 @@
-const SOUND_KEY = "sabrile-admin-sound";
+type BellAudience = "admin" | "customer";
+
+const SOUND_KEYS: Record<BellAudience, string> = {
+  admin: "sabrile-admin-sound",
+  customer: "sabrile-customer-sound",
+};
 
 let audioCtx: AudioContext | null = null;
 let unlocked = false;
@@ -11,14 +16,18 @@ function getContext() {
   return audioCtx;
 }
 
-export function isAdminSoundEnabled() {
+function isSoundEnabled(audience: BellAudience) {
   if (typeof window === "undefined") return true;
-  return window.localStorage.getItem(SOUND_KEY) !== "off";
+  return window.localStorage.getItem(SOUND_KEYS[audience]) !== "off";
+}
+
+export function isAdminSoundEnabled() {
+  return isSoundEnabled("admin");
 }
 
 export function setAdminSoundEnabled(enabled: boolean) {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(SOUND_KEY, enabled ? "on" : "off");
+  window.localStorage.setItem(SOUND_KEYS.admin, enabled ? "on" : "off");
   if (enabled) void unlockOrderBell();
 }
 
@@ -36,7 +45,15 @@ export async function unlockOrderBell() {
 
 /** Sino curto de dois tons, no estilo campainha de restaurante. */
 export function playOrderBell() {
-  if (!isAdminSoundEnabled()) return;
+  playBell("admin");
+}
+
+export function playCustomerBell() {
+  playBell("customer");
+}
+
+function playBell(audience: BellAudience) {
+  if (!isSoundEnabled(audience)) return;
   const ctx = getContext();
   if (!ctx) return;
   void ctx.resume().then(() => {

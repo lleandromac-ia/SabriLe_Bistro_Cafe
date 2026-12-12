@@ -1,5 +1,6 @@
 "use server";
 
+import { io } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -24,6 +25,7 @@ async function ordersClient() {
 export async function getOrderByCodeAction(
   rawCode: string,
 ): Promise<{ success: true; order: TrackedOrder } | { success: false; error: string }> {
+  await io();
   const code = normalizeOrderCode(rawCode);
   if (code.length < 8) {
     return {
