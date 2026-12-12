@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { checkoutSchema, type CheckoutFormData } from "@/lib/validations/checkout";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -74,20 +75,24 @@ export async function createOrderAction(
   const availableAt = cashbackAvailableAt();
   const orderId = crypto.randomUUID();
 
-  const orderRow = {
+  const baseOrder = {
     id: orderId,
-    customer_id: customer?.id ?? null,
     customer_name: parsed.data.customer_name.trim(),
     customer_phone: maskPhone(parsed.data.customer_phone),
     customer_email: parsed.data.customer_email.trim().toLowerCase(),
     cep: maskCep(parsed.data.cep),
     house_number: parsed.data.house_number.trim(),
-    subtotal,
     total,
+    status: "novo",
+  };
+
+  const fullOrder = {
+    ...baseOrder,
+    customer_id: customer?.id ?? null,
+    subtotal,
     cashback_earned: cashbackEarned,
     cashback_available_at: availableAt.toISOString(),
     cashback_applied: cashbackApplied,
-    status: "novo",
   };
 
   let writer;
@@ -97,7 +102,7 @@ export async function createOrderAction(
     writer = await createClient();
   }
 
-  const { error: orderError } = await writer.from("orders").insert(orderRow);
+  const orderError = await insertOrderWithFallback(writer, fullOrder, baseOrder);
 
   if (orderError) {
     console.error(orderError);
@@ -171,4 +176,31 @@ export async function updateOrderStatusAction(
 
   revalidatePath("/admin/pedidos");
   return { success: true };
+}
+
+function isMissingSchema(error: { code?: string; message?: string } | null) {
+  if (!error) return false;
+  return (
+    error.code === "PGRST204" ||
+    error.code === "PGRST205" ||
+    /Could not find/i.test(error.message ?? "") ||
+    /schema cache/i.test(error.message ?? "")
+  );
+}
+
+async function insertOrderWithFallback(
+  writer: SupabaseClient,
+  fullOrder: Record<string, unknown>,
+  baseOrder: Record<string, unknown>,
+) {
+  const first = await writer.from("orders").insert(fullOrder);
+  if (!first.error) return null;
+  if (!isMissingSchema(first.error)) return first.error;
+
+  console.warn(
+    "Colunas de cliente/cashback ausentes — gravando pedido no formato básico. Rode supabase/customers-cashback.sql.",
+    first.error.message,
+  );
+  const second = await writer.from("orders").insert(baseOrder);
+  return second.error;
 }
