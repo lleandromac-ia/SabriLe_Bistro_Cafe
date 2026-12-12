@@ -15,16 +15,18 @@ export function MenuItemCard({ item }: { item: MenuItem }) {
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-3xl border border-white/80 bg-white shadow-[0_12px_40px_rgba(121,43,22,0.12)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_20px_50px_rgba(234,29,44,0.18)]">
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-gradient-to-br from-brand-deep/30 via-brand-warm/20 to-brand-accent/30">
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-[linear-gradient(145deg,#fff9f5_0%,#f3e8dc_100%)]">
         {item.image_url && !imageError ? (
-          <Image
-            src={item.image_url}
-            alt={item.name}
-            fill
-            className="object-cover transition-transform duration-500 group-hover:scale-105"
-            sizes="(max-width:768px) 100vw, 33vw"
-            onError={() => setImageError(true)}
-          />
+          <div className="absolute inset-3 sm:inset-4">
+            <Image
+              src={item.image_url}
+              alt={item.name}
+              fill
+              className="object-contain object-center transition-transform duration-500 group-hover:scale-[1.03]"
+              sizes="(max-width:768px) 100vw, 33vw"
+              onError={() => setImageError(true)}
+            />
+          </div>
         ) : (
           <div className="flex h-full flex-col items-center justify-center gap-2 bg-[radial-gradient(circle_at_30%_20%,#ce914833,transparent),linear-gradient(135deg,#fff9f5,#fde8d8)] p-4 text-center">
             <span className="text-4xl drop-shadow-sm" aria-hidden>
@@ -35,8 +37,7 @@ export function MenuItemCard({ item }: { item: MenuItem }) {
             </span>
           </div>
         )}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/35 to-transparent" />
-        <span className="absolute left-3 top-3 rounded-full bg-black/55 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white backdrop-blur-sm">
+        <span className="absolute left-3 top-3 z-10 rounded-full bg-black/55 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white backdrop-blur-sm">
           {item.category === "bebida" ? "Bebida" : "Prato"}
         </span>
       </div>
