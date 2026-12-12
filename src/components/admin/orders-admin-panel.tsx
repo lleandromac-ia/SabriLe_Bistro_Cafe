@@ -1,0 +1,109 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { updateOrderStatusAction } from "@/app/actions/orders";
+import { formatBRL } from "@/lib/utils/currency";
+import {
+  ORDER_STATUS_LABELS,
+  type OrderStatus,
+  type OrderWithItems,
+} from "@/lib/types/database";
+
+const statusOptions = Object.entries(ORDER_STATUS_LABELS) as Array<
+  [OrderStatus, string]
+>;
+
+function formatDate(iso: string) {
+  return new Intl.DateTimeFormat("pt-BR", {
+    dateStyle: "short",
+    timeStyle: "short",
+  }).format(new Date(iso));
+}
+
+export function OrdersAdminPanel({ orders }: { orders: OrderWithItems[] }) {
+  const router = useRouter();
+  const [pendingId, setPendingId] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  const onStatusChange = async (orderId: string, status: OrderStatus) => {
+    setPendingId(orderId);
+    setFeedback(null);
+    const result = await updateOrderStatusAction(orderId, status);
+    setPendingId(null);
+    if (!result.success) {
+      setFeedback(result.error ?? "Erro ao atualizar.");
+    } else {
+      router.refresh();
+    }
+  };
+
+  if (orders.length === 0) {
+    return (
+      <div className="rounded-2xl border border-dashed border-neutral-300 bg-white p-10 text-center">
+        <p className="text-neutral-600">Nenhum pedido recebido ainda.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {feedback ? (
+        <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{feedback}</p>
+      ) : null}
+      {orders.map((order) => (
+        <article
+          key={order.id}
+          className="rounded-2xl border border-neutral-100 bg-white p-5 shadow-sm"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h3 className="text-lg font-bold text-neutral-900">
+                {order.customer_name}
+              </h3>
+              <p className="text-sm text-neutral-600">
+                {order.customer_phone} · {order.customer_email}
+              </p>
+              <p className="mt-1 text-sm text-neutral-600">
+                CEP {order.cep}, nº {order.house_number}
+              </p>
+              <p className="text-xs text-neutral-500">{formatDate(order.created_at)}</p>
+            </div>
+            <div className="text-right">
+              <p className="text-xl font-bold text-brand">
+                {formatBRL(Number(order.total))}
+              </p>
+              <label className="mt-2 block text-xs text-neutral-500">
+                Status
+                <select
+                  className="mt-1 min-h-10 rounded-xl border border-neutral-200 px-2 text-sm text-neutral-900"
+                  value={order.status}
+                  disabled={pendingId === order.id}
+                  onChange={(e) =>
+                    onStatusChange(order.id, e.target.value as OrderStatus)
+                  }
+                >
+                  {statusOptions.map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </div>
+          <ul className="mt-4 space-y-1 border-t border-neutral-100 pt-3 text-sm">
+            {order.order_items.map((item) => (
+              <li key={item.id} className="flex justify-between text-neutral-700">
+                <span>
+                  {item.quantity}x {item.item_name}
+                </span>
+                <span>{formatBRL(Number(item.subtotal))}</span>
+              </li>
+            ))}
+          </ul>
+        </article>
+      ))}
+    </div>
+  );
+}

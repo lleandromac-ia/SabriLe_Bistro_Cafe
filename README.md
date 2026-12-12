@@ -1,36 +1,117 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SabriLe Bistro Café — Sistema de pedidos online
 
-## Getting Started
+Aplicação **Next.js (App Router) + TypeScript + Tailwind CSS + Supabase** para pedidos sem login na área do cliente e gestão de cardápio/pedidos na área administrador.
 
-First, run the development server:
+## Pré-requisitos
+
+- Node.js 20+
+- Conta e projeto Supabase (**restaurante**)
+
+## Configuração rápida
+
+### 1. Dependências
+
+```bash
+npm install
+```
+
+### 2. Variáveis de ambiente
+
+Copie o exemplo e preencha:
+
+```bash
+copy .env.local.example .env.local
+```
+
+No painel do Supabase (**projeto restaurante**):
+
+1. [Dashboard](https://supabase.com/dashboard) → projeto **restaurante**
+2. **Project Settings** (engrenagem) → **API**
+3. **Project URL** → `NEXT_PUBLIC_SUPABASE_URL`
+4. Chave **anon / public** → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+
+### 3. Banco de dados
+
+No Supabase, abra **SQL Editor** e execute o arquivo completo:
+
+`supabase/schema.sql`
+
+Isso cria tabelas, políticas RLS e dados de exemplo (seed).
+
+### 4. Usuário administrador
+
+No Supabase: **Authentication** → **Users** → **Add user** → e-mail e senha.
+
+Esse usuário acessa `/admin/login`.
+
+> Decisão registrada: qualquer usuário autenticado no Supabase Auth é tratado como administrador (sem papéis extras nesta versão).
+
+### 5. Executar
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- Cliente: [http://localhost:3000](http://localhost:3000)
+- Admin: [http://localhost:3000/admin/login](http://localhost:3000/admin/login)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Estrutura principal
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```
+src/
+  app/                 # Rotas (cliente, checkout, admin)
+  components/          # UI, cardápio, carrinho, admin
+  context/             # Carrinho (localStorage)
+  lib/
+    data/              # Consultas Supabase
+    integrations/      # ViaCEP (stub para fase futura)
+    supabase/          # Clientes browser/server/middleware
+    validations/       # Schemas Zod
+supabase/schema.sql    # DDL + RLS + seed
+```
 
-## Learn More
+## Funcionalidades
 
-To learn more about Next.js, take a look at the following resources:
+### Cliente (sem login)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- Cardápio em `/` com abas Pratos / Bebidas
+- Carrinho (drawer desktop, barra inferior mobile)
+- Checkout em `/checkout` com validação Zod e máscaras de telefone/CEP
+- Confirmação em `/pedido/sucesso` (resumo via `sessionStorage`)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Administrador
 
-## Deploy on Vercel
+- Login em `/admin/login` (rotas `/admin/*` protegidas por middleware, exceto login)
+- Cardápio em `/admin/cardapio` (CRUD)
+- Pedidos em `/admin/pedidos` (lista e atualização de status)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Design
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Referência visual: arquivo `SabriLe Layout.jpeg` (tons quentes da marca no hero e avatar)
+- UX inspirada no iFood: vermelho `#EA1D2C`, cards arredondados, layout mobile-first
+
+## Fora do escopo (preparado para evoluir)
+
+- Pagamento online, taxa de entrega, cupons, cadastro de cliente
+- ViaCEP: campos no banco + `src/lib/integrations/viacep.ts` com função comentada
+
+## Scripts
+
+```bash
+npm run dev
+npm run lint
+npm run build
+npm start
+```
+
+## Checklist de testes manuais
+
+1. [ ] Rodar `supabase/schema.sql` e configurar `.env.local`
+2. [ ] Criar usuário admin no Supabase Auth
+3. [ ] Login em `/admin/login`
+4. [ ] Cadastrar um prato em `/admin/cardapio` (ativo)
+5. [ ] Abrir `/` em aba anônima e confirmar que o prato aparece
+6. [ ] Adicionar itens ao carrinho e abrir o drawer/barra
+7. [ ] Finalizar em `/checkout` com dados válidos
+8. [ ] Ver tela de sucesso com nome e resumo
+9. [ ] Em `/admin/pedidos`, conferir pedido e alterar status
