@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 import type { CreatedOrderSummary } from "@/app/actions/orders";
 import { confirmInfinitePayReturnAction } from "@/app/actions/infinitepay";
 import { Button } from "@/components/ui/button";
@@ -14,45 +15,43 @@ import {
 } from "@/lib/orders/customer-live-store";
 import type { TrackedOrder } from "@/lib/orders/code";
 
-export function OrderSuccessView({
-  orderNsu,
-  transactionNsu,
-  slug,
-  captureMethod,
-  paidOrder,
-  paymentConfirmed,
-  receiptUrl,
-}: {
-  orderNsu?: string | null;
-  transactionNsu?: string | null;
-  slug?: string | null;
-  captureMethod?: string | null;
-  paidOrder?: TrackedOrder | null;
-  paymentConfirmed?: boolean;
-  receiptUrl?: string | null;
-}) {
+export function OrderSuccessView() {
+  const searchParams = useSearchParams();
+  const orderNsu = searchParams.get("order_nsu");
+  const transactionNsu = searchParams.get("transaction_nsu");
+  const slug = searchParams.get("slug") ?? searchParams.get("invoice_slug");
+  const captureMethod = searchParams.get("capture_method");
+  const receiptUrl = searchParams.get("receipt_url");
+
   const [summary, setSummary] = useState<CreatedOrderSummary | null>(null);
-  const [sessionReady, setSessionReady] = useState(
-    Boolean(orderNsu || paidOrder),
-  );
-  const [order, setOrder] = useState<TrackedOrder | null>(paidOrder ?? null);
-  const [paid, setPaid] = useState(Boolean(paymentConfirmed));
-  const [checking, setChecking] = useState(
-    Boolean(orderNsu) && !paymentConfirmed,
-  );
+  const [sessionReady, setSessionReady] = useState(false);
+  const [order, setOrder] = useState<TrackedOrder | null>(null);
+  const [paid, setPaid] = useState(false);
+  const [checking, setChecking] = useState(true);
 
   useEffect(() => {
     setSummary(getOrderConfirmationSnapshot());
     setSessionReady(true);
   }, []);
 
-  const nsu = orderNsu || paidOrder?.id || summary?.orderId || "";
+  const nsu = orderNsu || order?.id || summary?.orderId || "";
   const receipt = receiptUrl || order?.receiptUrl || null;
   const customerName = order?.customer_name ?? summary?.customerName;
   const items = order?.items.length ? order.items : summary?.items ?? [];
   const total = order?.total ?? summary?.total;
   const cashbackApplied = summary?.cashbackApplied ?? 0;
   const cashbackEarned = summary?.cashbackEarned ?? 0;
+
+  const returnParams = useMemo(
+    () => ({
+      orderNsu: nsu,
+      transactionNsu,
+      slug,
+      captureMethod,
+      receiptUrl,
+    }),
+    [nsu, transactionNsu, slug, captureMethod, receiptUrl],
+  );
 
   useEffect(() => {
     if (!order) return;
@@ -61,7 +60,12 @@ export function OrderSuccessView({
   }, [order]);
 
   useEffect(() => {
-    if (paid || !nsu) {
+    if (!sessionReady) return;
+    if (!nsu) {
+      setChecking(false);
+      return;
+    }
+    if (paid) {
       setChecking(false);
       return;
     }
@@ -72,20 +76,19 @@ export function OrderSuccessView({
 
     const poll = async () => {
       attempts += 1;
-      const result = await confirmInfinitePayReturnAction({
-        orderNsu: nsu,
-        transactionNsu,
-        slug,
-        captureMethod,
-        receiptUrl,
-      });
-      if (cancelled) return;
-      if (result.order) setOrder(result.order);
-      if (result.paid) {
-        setPaid(true);
-        setChecking(false);
-        return;
+      try {
+        const result = await confirmInfinitePayReturnAction(returnParams);
+        if (cancelled) return;
+        if (result.order) setOrder(result.order);
+        if (result.paid) {
+          setPaid(true);
+          setChecking(false);
+          return;
+        }
+      } catch (error) {
+        console.error(error);
       }
+      if (cancelled) return;
       if (attempts < 20) {
         timer = window.setTimeout(() => {
           void poll();
@@ -95,15 +98,13 @@ export function OrderSuccessView({
       }
     };
 
-    timer = window.setTimeout(() => {
-      void poll();
-    }, 1200);
+    void poll();
 
     return () => {
       cancelled = true;
       if (timer) window.clearTimeout(timer);
     };
-  }, [paid, nsu, transactionNsu, slug, captureMethod, receiptUrl]);
+  }, [sessionReady, nsu, paid, returnParams]);
 
   if (!sessionReady) {
     return (
@@ -118,11 +119,18 @@ export function OrderSuccessView({
       <div className="rounded-2xl bg-white p-8 text-center shadow-sm">
         <p className="text-neutral-600">
           Não encontramos os detalhes deste pedido. Se você acabou de finalizar,
-          verifique seu e-mail ou faça um novo pedido.
+          abra Meus pedidos — o pagamento pode já ter sido registrado.
         </p>
-        <Link href="/" className="mt-4 inline-block">
-          <Button>Voltar ao cardápio</Button>
-        </Link>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <Link href="/meus-pedidos">
+            <Button className="w-full">Ver meus pedidos</Button>
+          </Link>
+          <Link href="/cardapio">
+            <Button variant="secondary" className="w-full">
+              Voltar ao cardápio
+            </Button>
+          </Link>
+        </div>
       </div>
     );
   }

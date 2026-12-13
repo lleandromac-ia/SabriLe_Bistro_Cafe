@@ -1,9 +1,7 @@
 "use server";
 
 import { io } from "next/cache";
-import {
-  checkInfinitePayPayment,
-} from "@/lib/infinitepay/client";
+import { checkInfinitePayPayment } from "@/lib/infinitepay/client";
 import { applyInfinitePayResult } from "@/lib/infinitepay/apply-payment";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { toTrackedOrder, type TrackedOrder } from "@/lib/orders/code";
@@ -23,35 +21,43 @@ export async function confirmInfinitePayReturnAction(
   paid: boolean;
   order: TrackedOrder | null;
 }> {
-  await io();
   const orderNsu = params.orderNsu?.trim();
   if (!orderNsu) {
     return { paid: false, order: null };
   }
 
-  const check = await checkInfinitePayPayment({
-    orderNsu,
-    transactionNsu: params.transactionNsu,
-    slug: params.slug,
-  });
+  try {
+    await io();
+    const check = await checkInfinitePayPayment({
+      orderNsu,
+      transactionNsu: params.transactionNsu,
+      slug: params.slug,
+    });
 
-  if (check.paid) {
-    await applyInfinitePayResult(
-      {
-        orderNsu,
-        invoiceSlug: params.slug,
-        transactionNsu: params.transactionNsu,
-        captureMethod: params.captureMethod ?? check.capture_method,
-        receiptUrl: params.receiptUrl,
-        event: "paid",
-      },
-      true,
-    );
+    if (check.paid) {
+      await applyInfinitePayResult(
+        {
+          orderNsu,
+          invoiceSlug: params.slug,
+          transactionNsu: params.transactionNsu,
+          captureMethod: params.captureMethod ?? check.capture_method,
+          receiptUrl: params.receiptUrl,
+          event: "paid",
+        },
+        true,
+      );
+    }
+
+    const order = await loadOrderByNsu(orderNsu);
+    return {
+      paid: check.paid || order?.paymentStatus === "paid",
+      order,
+    };
+  } catch (error) {
+    console.error("confirmInfinitePayReturnAction", error);
+    const order = await loadOrderByNsu(orderNsu);
+    return { paid: order?.paymentStatus === "paid", order };
   }
-
-  const order = await loadOrderByNsu(orderNsu);
-  const paid = check.paid || order?.paymentStatus === "paid";
-  return { paid, order };
 }
 
 async function loadOrderByNsu(orderId: string): Promise<TrackedOrder | null> {

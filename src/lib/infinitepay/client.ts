@@ -41,10 +41,6 @@ function apiKey() {
   return process.env.INFINITEPAY_API_KEY?.trim() || "";
 }
 
-function handle() {
-  return process.env.INFINITEPAY_HANDLE?.trim().replace(/^\$/, "") || "";
-}
-
 function toE164Br(phone: string) {
   const digits = onlyDigits(phone);
   if (digits.startsWith("55")) return `+${digits}`;
@@ -162,9 +158,6 @@ export async function createInfinitePayCheckoutLink(input: {
     },
   };
 
-  const tag = handle();
-  if (tag) payload.handle = tag;
-
   try {
     const response = await fetch(LINKS_URL, {
       method: "POST",
@@ -247,8 +240,6 @@ export async function checkInfinitePayPayment(input: {
   const payload: Record<string, unknown> = {
     order_nsu: input.orderNsu,
   };
-  const tag = handle();
-  if (tag) payload.handle = tag;
   if (input.transactionNsu) payload.transaction_nsu = input.transactionNsu;
   if (input.slug) payload.slug = input.slug;
 
