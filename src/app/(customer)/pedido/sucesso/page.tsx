@@ -1,6 +1,8 @@
 import { io } from "next/cache";
+import { Suspense } from "react";
 import { confirmInfinitePayReturnAction } from "@/app/actions/infinitepay";
 import { OrderSuccessView } from "@/components/checkout/order-success";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export const metadata = {
   title: "Pedido confirmado",
@@ -11,9 +13,11 @@ function firstParam(value: string | string[] | undefined) {
   return value ?? "";
 }
 
-export default async function OrderSuccessPage({
+async function OrderSuccessContent({
   searchParams,
-}: PageProps<"/pedido/sucesso">) {
+}: {
+  searchParams: PageProps<"/pedido/sucesso">["searchParams"];
+}) {
   await io();
   const params = await searchParams;
   const orderNsu = firstParam(params.order_nsu);
@@ -28,13 +32,23 @@ export default async function OrderSuccessPage({
     : null;
 
   return (
+    <OrderSuccessView
+      paidOrder={confirmed?.order ?? null}
+      paymentConfirmed={confirmed?.paid ?? false}
+      receiptUrl={firstParam(params.receipt_url) || null}
+    />
+  );
+}
+
+export default function OrderSuccessPage({
+  searchParams,
+}: PageProps<"/pedido/sucesso">) {
+  return (
     <main className="pb-app mx-auto max-w-2xl px-4 py-8 md:py-10">
       <section className="customer-menu-panel rounded-[2rem] p-2 md:p-4">
-        <OrderSuccessView
-          paidOrder={confirmed?.order ?? null}
-          paymentConfirmed={confirmed?.paid ?? false}
-          receiptUrl={firstParam(params.receipt_url) || null}
-        />
+        <Suspense fallback={<Skeleton className="h-80 w-full" />}>
+          <OrderSuccessContent searchParams={searchParams} />
+        </Suspense>
       </section>
     </main>
   );

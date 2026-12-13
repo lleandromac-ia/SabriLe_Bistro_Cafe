@@ -2,8 +2,6 @@ import { NextResponse } from "next/server";
 import { checkInfinitePayPayment } from "@/lib/infinitepay/client";
 import { applyInfinitePayResult } from "@/lib/infinitepay/apply-payment";
 
-export const dynamic = "force-dynamic";
-
 function firstString(value: unknown): string | null {
   if (typeof value === "string" && value.trim()) return value.trim();
   return null;
