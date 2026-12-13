@@ -9,15 +9,36 @@ import {
   getOrderConfirmationSnapshot,
   subscribeOrderConfirmation,
 } from "@/lib/order/order-confirmation";
+import { formatOrderCode } from "@/lib/orders/code";
+import type { TrackedOrder } from "@/lib/orders/code";
 
-export function OrderSuccessView() {
+export function OrderSuccessView({
+  paidOrder,
+  paymentConfirmed,
+  receiptUrl,
+}: {
+  paidOrder?: TrackedOrder | null;
+  paymentConfirmed?: boolean;
+  receiptUrl?: string | null;
+}) {
   const summary = useSyncExternalStore(
     subscribeOrderConfirmation,
     getOrderConfirmationSnapshot,
     getOrderConfirmationServerSnapshot,
   );
 
-  if (!summary) {
+  const orderId = paidOrder?.id ?? summary?.orderId;
+  const customerName = paidOrder?.customer_name ?? summary?.customerName;
+  const items = paidOrder?.items.length
+    ? paidOrder.items
+    : summary?.items ?? [];
+  const total = paidOrder?.total ?? summary?.total;
+  const cashbackApplied = summary?.cashbackApplied ?? 0;
+  const cashbackEarned = summary?.cashbackEarned ?? 0;
+  const paid = Boolean(paymentConfirmed || summary?.paymentStatus === "paid");
+  const code = orderId ? formatOrderCode(orderId) : null;
+
+  if (!orderId) {
     return (
       <div className="rounded-2xl bg-white p-8 text-center shadow-sm">
         <p className="text-neutral-600">
@@ -38,62 +59,80 @@ export function OrderSuccessView() {
           ✓
         </div>
         <h1 className="text-2xl font-bold text-neutral-900">
-          Obrigado, {summary.customerName}!
+          Obrigado{customerName ? `, ${customerName}` : ""}!
         </h1>
         <p className="mt-2 text-neutral-600">
-          Seu pedido foi recebido e já está na fila da cozinha.
+          {paid
+            ? "Pagamento aprovado. Seu pedido já pode ir para a cozinha."
+            : "Recebemos seu pedido. Estamos confirmando o pagamento."}
         </p>
-        <p className="mt-1 text-sm text-neutral-500">
-          Código do pedido:{" "}
-          <span className="font-mono font-bold text-brand-deep">
-            #{summary.orderId.replace(/-/g, "").slice(0, 8)}
-          </span>
-        </p>
+        {code ? (
+          <p className="mt-1 text-sm text-neutral-500">
+            Código do pedido:{" "}
+            <span className="font-mono font-bold text-brand-deep">{code}</span>
+          </p>
+        ) : null}
       </div>
 
-      <ul className="space-y-2 border-y border-neutral-100 py-4">
-        {summary.items.map((item) => (
-          <li
-            key={`${item.name}-${item.quantity}`}
-            className="flex justify-between text-sm"
-          >
-            <span>
-              {item.quantity}x {item.name}
-            </span>
-            <span className="font-medium">{formatBRL(item.subtotal)}</span>
-          </li>
-        ))}
-      </ul>
-
-      {summary.cashbackApplied > 0 ? (
-        <p className="mt-3 text-sm text-green-700">
-          Cashback usado: {formatBRL(summary.cashbackApplied)}
+      {paid ? (
+        <p className="mb-4 rounded-xl bg-green-50 px-3 py-2 text-center text-sm font-semibold text-green-800">
+          Pagamento pago
         </p>
       ) : null}
 
-      <div className="mt-4 flex items-center justify-between">
-        <span className="font-medium text-neutral-700">
-          Total a pagar na entrega*
-        </span>
-        <span className="text-xl font-bold text-brand">
-          {formatBRL(summary.total)}
-        </span>
-      </div>
-      {summary.cashbackEarned > 0 ? (
+      {items.length ? (
+        <ul className="space-y-2 border-y border-neutral-100 py-4">
+          {items.map((item, index) => (
+            <li
+              key={`${item.name}-${index}`}
+              className="flex justify-between text-sm"
+            >
+              <span>
+                {item.quantity}x {item.name}
+              </span>
+              <span className="font-medium">{formatBRL(item.subtotal)}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {cashbackApplied > 0 ? (
+        <p className="mt-3 text-sm text-green-700">
+          Cashback usado: {formatBRL(cashbackApplied)}
+        </p>
+      ) : null}
+
+      {typeof total === "number" ? (
+        <div className="mt-4 flex items-center justify-between">
+          <span className="font-medium text-neutral-700">
+            {paid ? "Total pago" : "Total"}
+          </span>
+          <span className="text-xl font-bold text-brand">{formatBRL(total)}</span>
+        </div>
+      ) : null}
+
+      {cashbackEarned > 0 ? (
         <p className="mt-3 rounded-xl bg-orange-50 px-3 py-2 text-sm text-brand-deep">
-          Você ganhou {formatBRL(summary.cashbackEarned)} de cashback (10%).
+          Você ganhou {formatBRL(cashbackEarned)} de cashback (10%).
           Ele fica disponível em 24h para o próximo pedido.
         </p>
       ) : null}
-      <p className="mt-2 text-xs text-neutral-500">
-        * Pagamento online será habilitado em uma próxima versão. Seus dados
-        ficam salvos neste aparelho para o próximo pedido.
-      </p>
+
+      {receiptUrl ? (
+        <p className="mt-3 text-center text-sm">
+          <a
+            href={receiptUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="font-semibold text-brand underline"
+          >
+            Ver comprovante Infinite Pay
+          </a>
+        </p>
+      ) : null}
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
-        <Link
-          href={`/?codigo=${summary.orderId.replace(/-/g, "").slice(0, 8)}#consultar`}
-        >
+        <Link href={`/?codigo=${(code ?? "").replace("#", "")}#consultar`}>
           <Button size="lg" variant="secondary" className="w-full">
             Acompanhar pedido
           </Button>

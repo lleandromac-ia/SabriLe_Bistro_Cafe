@@ -21,6 +21,7 @@ import {
   type CheckoutFormData,
 } from "@/lib/validations/checkout";
 import { saveOrderConfirmation } from "@/lib/order/order-confirmation";
+import { PaymentRedirectScreen } from "@/components/checkout/payment-redirect-screen";
 import {
   getStoredCustomerServerSnapshot,
   getStoredCustomerSnapshot,
@@ -66,6 +67,7 @@ function CheckoutFormFields({
   const [cashbackAvailable, setCashbackAvailable] = useState(0);
   const [cashbackPending, setCashbackPending] = useState(0);
   const [applyCashback, setApplyCashback] = useState(true);
+  const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
   const {
     register,
     handleSubmit,
@@ -154,8 +156,16 @@ function CheckoutFormFields({
     }
     saveOrderConfirmation(result.summary);
     clearCart();
+    if (result.summary.checkoutUrl) {
+      setCheckoutUrl(result.summary.checkoutUrl);
+      return;
+    }
     router.push("/pedido/sucesso");
   });
+
+  if (checkoutUrl) {
+    return <PaymentRedirectScreen checkoutUrl={checkoutUrl} />;
+  }
 
   if (lines.length === 0) {
     return (
@@ -340,7 +350,7 @@ function CheckoutFormFields({
           {isSubmitting ? (
             <span className="inline-flex items-center gap-2">
               <Spinner className="h-5 w-5 border-white/30 border-t-white" />
-              Enviando pedido...
+              Preparando pagamento...
             </span>
           ) : (
             "Confirmar pedido"

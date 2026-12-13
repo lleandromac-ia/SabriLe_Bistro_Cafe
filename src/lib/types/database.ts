@@ -1,11 +1,19 @@
 export type MenuCategory = "prato" | "bebida";
 
 export type OrderStatus =
+  | "aguardando_pagamento"
   | "novo"
   | "em_preparo"
   | "saiu_para_entrega"
   | "entregue"
   | "cancelado";
+
+export type PaymentStatus =
+  | "pending"
+  | "paid"
+  | "failed"
+  | "canceled"
+  | "refunded";
 
 export interface MenuItem {
   id: string;
@@ -55,6 +63,12 @@ export interface Order {
   cashback_applied: number;
   notes: string | null;
   status: OrderStatus;
+  payment_status?: PaymentStatus | null;
+  payment_checkout_url?: string | null;
+  payment_invoice_slug?: string | null;
+  payment_transaction_nsu?: string | null;
+  payment_capture_method?: string | null;
+  payment_receipt_url?: string | null;
   created_at: string;
 }
 
@@ -73,9 +87,18 @@ export interface OrderWithItems extends Order {
 }
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
+  aguardando_pagamento: "Aguardando pagamento",
   novo: "Novo",
   em_preparo: "Em preparo",
   saiu_para_entrega: "Saiu para entrega",
   entregue: "Entregue",
   cancelado: "Cancelado",
+};
+
+export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
+  pending: "Pagamento pendente",
+  paid: "Pago",
+  failed: "Pagamento recusado",
+  canceled: "Pagamento cancelado",
+  refunded: "Estornado",
 };

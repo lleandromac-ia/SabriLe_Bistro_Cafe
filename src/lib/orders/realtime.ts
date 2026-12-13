@@ -12,6 +12,7 @@ export interface OrderRealtimePayload {
 }
 
 const STATUSES = new Set<OrderStatus>([
+  "aguardando_pagamento",
   "novo",
   "em_preparo",
   "saiu_para_entrega",

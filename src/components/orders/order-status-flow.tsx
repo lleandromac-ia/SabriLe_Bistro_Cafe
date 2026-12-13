@@ -16,6 +16,17 @@ export function OrderStatusFlow({ status }: { status: OrderStatus }) {
     );
   }
 
+  if (status === "aguardando_pagamento") {
+    return (
+      <div className="rounded-2xl border border-amber-100 bg-amber-50 px-4 py-3">
+        <p className="text-sm font-bold text-amber-900">Aguardando pagamento</p>
+        <p className="mt-0.5 text-xs text-amber-800">
+          Assim que a Infinite Pay confirmar, a cozinha recebe o pedido.
+        </p>
+      </div>
+    );
+  }
+
   const current = flowStepIndex(status);
 
   return (

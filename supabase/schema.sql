@@ -55,8 +55,15 @@ create table public.orders (
   cashback_available_at timestamptz,
   cashback_applied numeric(10, 2) not null default 0,
   notes text,
-  status text not null default 'novo'
-    check (status in ('novo', 'em_preparo', 'saiu_para_entrega', 'entregue', 'cancelado')),
+  status text not null default 'aguardando_pagamento'
+    check (status in ('aguardando_pagamento', 'novo', 'em_preparo', 'saiu_para_entrega', 'entregue', 'cancelado')),
+  payment_status text not null default 'pending'
+    check (payment_status in ('pending', 'paid', 'failed', 'canceled', 'refunded')),
+  payment_checkout_url text,
+  payment_invoice_slug text,
+  payment_transaction_nsu text,
+  payment_capture_method text,
+  payment_receipt_url text,
   created_at timestamptz not null default now()
 );
 

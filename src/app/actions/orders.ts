@@ -4,7 +4,12 @@ import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { checkoutSchema, type CheckoutFormData } from "@/lib/validations/checkout";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { broadcastOrderEvent, toOrderRealtimePayload } from "@/lib/orders/realtime";
+import {
+  createInfinitePayCheckoutLink,
+} from "@/lib/infinitepay/client";
+import { applyInfinitePayResult } from "@/lib/infinitepay/apply-payment";
 import { maskCep, maskPhone } from "@/lib/utils/masks";
 import type { OrderStatus } from "@/lib/types/database";
 import {
@@ -33,6 +38,8 @@ export interface CreatedOrderSummary {
   cashbackEarned: number;
   total: number;
   customer: StoredCustomer | null;
+  checkoutUrl: string | null;
+  paymentStatus: "pending" | "paid";
   items: Array<{
     name: string;
     quantity: number;
@@ -90,10 +97,10 @@ export async function createOrderAction(
     state: parsed.data.state.trim().toUpperCase(),
     complement: parsed.data.complement?.trim() || null,
     total,
-    status: "novo",
+    status: "aguardando_pagamento" as const,
   };
 
-  const fullOrder = {
+  const fullOrder: Record<string, unknown> = {
     ...baseOrder,
     customer_id: customer?.id ?? null,
     subtotal,
@@ -101,6 +108,7 @@ export async function createOrderAction(
     cashback_available_at: availableAt.toISOString(),
     cashback_applied: cashbackApplied,
     notes,
+    payment_status: "pending",
   };
 
   // Pedidos públicos usam a chave anon: o SQL atual dá INSERT a anon,
@@ -137,7 +145,55 @@ export async function createOrderAction(
   }
 
   revalidatePath("/admin/pedidos");
-  await broadcastOrderEvent(toOrderRealtimePayload(orderId, "novo", "insert"));
+
+  const summaryItems = cartItems.map((item) => ({
+    name: item.name,
+    quantity: item.quantity,
+    subtotal: roundMoney(item.unitPrice * item.quantity),
+  }));
+
+  if (total < 1) {
+    await applyInfinitePayResult({ orderNsu: orderId, event: "paid" }, true);
+    return {
+      success: true,
+      summary: {
+        orderId,
+        customerName: parsed.data.customer_name.trim(),
+        subtotal,
+        cashbackApplied,
+        cashbackEarned,
+        total,
+        customer,
+        checkoutUrl: null,
+        paymentStatus: "paid",
+        items: summaryItems,
+      },
+    };
+  }
+
+  const link = await createInfinitePayCheckoutLink({
+    orderId,
+    items: cartItems,
+    total,
+    form: parsed.data,
+  });
+
+  if (!link.success) {
+    return { success: false, error: link.error };
+  }
+
+  try {
+    const admin = createAdminClient();
+    await admin
+      .from("orders")
+      .update({
+        payment_checkout_url: link.result.url,
+        payment_invoice_slug: link.result.slug ?? null,
+      })
+      .eq("id", orderId);
+  } catch (error) {
+    console.error("Não foi possível gravar a URL do checkout", error);
+  }
 
   return {
     success: true,
@@ -149,11 +205,9 @@ export async function createOrderAction(
       cashbackEarned,
       total,
       customer,
-      items: cartItems.map((item) => ({
-        name: item.name,
-        quantity: item.quantity,
-        subtotal: roundMoney(item.unitPrice * item.quantity),
-      })),
+      checkoutUrl: link.result.url,
+      paymentStatus: "pending",
+      items: summaryItems,
     },
   };
 }
@@ -197,6 +251,9 @@ function describeDbError(error: { code?: string; message?: string }) {
   if (error.code === "PGRST205") {
     return "O banco está desatualizado. Rode supabase/customers-cashback.sql no SQL Editor.";
   }
+  if (error.message?.includes("payment_status") || error.message?.includes("aguardando_pagamento")) {
+    return "O banco precisa do checkout Infinite Pay. Rode supabase/infinitepay.sql no SQL Editor.";
+  }
   if (error.code === "23503") {
     return "Um item do carrinho não existe mais no cardápio. Atualize a página e tente de novo.";
   }
@@ -212,6 +269,12 @@ const OPTIONAL_ORDER_COLUMNS = [
   "cashback_available_at",
   "cashback_applied",
   "notes",
+  "payment_status",
+  "payment_checkout_url",
+  "payment_invoice_slug",
+  "payment_transaction_nsu",
+  "payment_capture_method",
+  "payment_receipt_url",
 ] as const;
 
 async function insertOrderAdaptive(
@@ -222,6 +285,14 @@ async function insertOrderAdaptive(
   for (let i = 0; i < 16; i++) {
     const { error } = await writer.from("orders").insert(current);
     if (!error) return null;
+
+    if (
+      error.code === "23514" &&
+      current.status === "aguardando_pagamento"
+    ) {
+      current.status = "novo";
+      continue;
+    }
 
     const column =
       missingColumnName(error.message) ??

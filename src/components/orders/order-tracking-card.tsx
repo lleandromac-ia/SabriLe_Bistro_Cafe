@@ -14,6 +14,7 @@ import {
 } from "@/lib/types/database";
 
 const STATUS_STYLE: Record<OrderStatus, string> = {
+  aguardando_pagamento: "bg-amber-100 text-amber-900",
   novo: "bg-sky-100 text-sky-800",
   em_preparo: "bg-amber-100 text-amber-900",
   saiu_para_entrega: "bg-violet-100 text-violet-800",

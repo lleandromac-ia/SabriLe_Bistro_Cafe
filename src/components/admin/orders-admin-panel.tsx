@@ -19,8 +19,10 @@ import {
 import { formatBRL } from "@/lib/utils/currency";
 import {
   ORDER_STATUS_LABELS,
+  PAYMENT_STATUS_LABELS,
   type OrderStatus,
   type OrderWithItems,
+  type PaymentStatus,
 } from "@/lib/types/database";
 
 const statusOptions = Object.entries(ORDER_STATUS_LABELS) as Array<
@@ -126,6 +128,11 @@ export function OrdersAdminPanel({ orders }: { orders: OrderWithItems[] }) {
                   Obs.: {order.notes}
                 </p>
               ) : null}
+              <PaymentBadge
+                status={order.status}
+                paymentStatus={order.payment_status}
+                receiptUrl={order.payment_receipt_url}
+              />
               <p className="text-xs text-neutral-500">{formatDate(order.created_at)}</p>
             </div>
             <div className="text-right">
@@ -174,5 +181,45 @@ export function OrdersAdminPanel({ orders }: { orders: OrderWithItems[] }) {
         </article>
       ))}
     </div>
+  );
+}
+
+function PaymentBadge({
+  status,
+  paymentStatus,
+  receiptUrl,
+}: {
+  status: OrderStatus;
+  paymentStatus?: PaymentStatus | null;
+  receiptUrl?: string | null;
+}) {
+  const value: PaymentStatus =
+    paymentStatus ??
+    (status === "aguardando_pagamento" ? "pending" : "paid");
+  const styles: Record<PaymentStatus, string> = {
+    pending: "bg-amber-100 text-amber-900",
+    paid: "bg-green-100 text-green-800",
+    failed: "bg-red-100 text-red-800",
+    canceled: "bg-neutral-100 text-neutral-700",
+    refunded: "bg-violet-100 text-violet-800",
+  };
+  return (
+    <p className="mt-2 flex flex-wrap items-center gap-2">
+      <span
+        className={`rounded-full px-2 py-0.5 text-xs font-bold ${styles[value]}`}
+      >
+        {PAYMENT_STATUS_LABELS[value]}
+      </span>
+      {receiptUrl ? (
+        <a
+          href={receiptUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="text-xs font-semibold text-brand underline"
+        >
+          Comprovante
+        </a>
+      ) : null}
+    </p>
   );
 }

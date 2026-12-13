@@ -41,6 +41,17 @@ export function getOrderConfirmationServerSnapshot() {
   return null;
 }
 
+export function peekOrderConfirmation(): CreatedOrderSummary | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = sessionStorage.getItem(ORDER_CONFIRMATION_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as CreatedOrderSummary;
+  } catch {
+    return null;
+  }
+}
+
 export function saveOrderConfirmation(summary: CreatedOrderSummary) {
   if (typeof window !== "undefined") {
     sessionStorage.setItem(ORDER_CONFIRMATION_KEY, JSON.stringify(summary));

@@ -26,6 +26,6 @@ export const ORDER_FLOW_STEPS = [
 export type FlowStepId = (typeof ORDER_FLOW_STEPS)[number]["id"];
 
 export function flowStepIndex(status: OrderStatus) {
-  if (status === "cancelado") return -1;
+  if (status === "cancelado" || status === "aguardando_pagamento") return -1;
   return ORDER_FLOW_STEPS.findIndex((step) => step.id === status);
 }

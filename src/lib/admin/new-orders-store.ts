@@ -1,12 +1,17 @@
-import type { OrderWithItems } from "@/lib/types/database";
+import type { OrderStatus, OrderWithItems } from "@/lib/types/database";
 
 type Listener = () => void;
 
 const highlighted = new Set<string>();
 const knownIds = new Set<string>();
+const lastKitchenStatus = new Map<string, OrderStatus>();
 const listeners = new Set<Listener>();
 const freshListeners = new Set<(orders: OrderWithItems[]) => void>();
 let seeded = false;
+
+function isKitchenReady(order: OrderWithItems) {
+  return order.status !== "aguardando_pagamento";
+}
 
 function emit() {
   listeners.forEach((listener) => listener());
@@ -37,15 +42,26 @@ export function getHighlightedSnapshot() {
   return [...highlighted].join(",");
 }
 
-/** Primeira lista só registra IDs; as seguintes devolvem pedidos que ainda não tinham aparecido. */
+/** Sino só quando o pedido entra na cozinha (pago), não em aguardando_pagamento. */
 export function ingestOrders(orders: OrderWithItems[]): OrderWithItems[] {
   if (!seeded) {
-    orders.forEach((order) => knownIds.add(order.id));
+    orders.forEach((order) => {
+      knownIds.add(order.id);
+      lastKitchenStatus.set(order.id, order.status);
+    });
     seeded = true;
     return [];
   }
-  const fresh = orders.filter((order) => !knownIds.has(order.id));
-  orders.forEach((order) => knownIds.add(order.id));
+  const fresh: OrderWithItems[] = [];
+  orders.forEach((order) => {
+    const previous = lastKitchenStatus.get(order.id);
+    lastKitchenStatus.set(order.id, order.status);
+    knownIds.add(order.id);
+    const becameKitchen =
+      isKitchenReady(order) &&
+      (previous === undefined || previous === "aguardando_pagamento");
+    if (becameKitchen) fresh.push(order);
+  });
   return fresh;
 }
 
