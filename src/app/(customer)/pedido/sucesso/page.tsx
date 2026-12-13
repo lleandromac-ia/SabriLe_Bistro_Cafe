@@ -5,7 +5,7 @@ import { OrderSuccessView } from "@/components/checkout/order-success";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const metadata = {
-  title: "Pedido confirmado",
+  title: "Seu pedido",
 };
 
 function firstParam(value: string | string[] | undefined) {
@@ -21,21 +21,29 @@ async function OrderSuccessContent({
   await io();
   const params = await searchParams;
   const orderNsu = firstParam(params.order_nsu);
+  const slug = firstParam(params.slug) || firstParam(params.invoice_slug);
+  const transactionNsu = firstParam(params.transaction_nsu);
+  const captureMethod = firstParam(params.capture_method);
+  const receiptUrl = firstParam(params.receipt_url);
   const confirmed = orderNsu
     ? await confirmInfinitePayReturnAction({
         orderNsu,
-        transactionNsu: firstParam(params.transaction_nsu),
-        slug: firstParam(params.slug),
-        captureMethod: firstParam(params.capture_method),
-        receiptUrl: firstParam(params.receipt_url),
+        transactionNsu,
+        slug,
+        captureMethod,
+        receiptUrl,
       })
     : null;
 
   return (
     <OrderSuccessView
+      orderNsu={orderNsu || null}
+      transactionNsu={transactionNsu || null}
+      slug={slug || null}
+      captureMethod={captureMethod || null}
       paidOrder={confirmed?.order ?? null}
       paymentConfirmed={confirmed?.paid ?? false}
-      receiptUrl={firstParam(params.receipt_url) || null}
+      receiptUrl={receiptUrl || null}
     />
   );
 }

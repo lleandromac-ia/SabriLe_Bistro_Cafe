@@ -15,15 +15,16 @@ export default function manifest(): MetadataRoute.Manifest {
     categories: ["food", "lifestyle"],
     icons: [
       {
-        src: "/icon",
+        src: "/branding/sabrile-xicara.png",
         sizes: "512x512",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: "/apple-icon",
-        sizes: "180x180",
+        src: "/branding/sabrile-xicara.png",
+        sizes: "512x512",
         type: "image/png",
+        purpose: "maskable",
       },
     ],
   };

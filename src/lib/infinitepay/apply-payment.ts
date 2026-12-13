@@ -64,6 +64,8 @@ export async function applyInfinitePayResult(
   }
 
   revalidatePath("/admin/pedidos");
+  revalidatePath("/meus-pedidos");
+  revalidatePath("/pedido/sucesso");
   if (paid && !alreadyPaid) {
     await broadcastOrderEvent(
       toOrderRealtimePayload(order.id, kitchenStatus, "update"),

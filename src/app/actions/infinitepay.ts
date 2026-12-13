@@ -50,9 +50,7 @@ export async function confirmInfinitePayReturnAction(
   }
 
   const order = await loadOrderByNsu(orderNsu);
-  const paid =
-    check.paid ||
-    Boolean(order && order.status !== "aguardando_pagamento");
+  const paid = check.paid || order?.paymentStatus === "paid";
   return { paid, order };
 }
 

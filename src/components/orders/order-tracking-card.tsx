@@ -10,6 +10,7 @@ import {
 import { formatBRL } from "@/lib/utils/currency";
 import {
   ORDER_STATUS_LABELS,
+  PAYMENT_STATUS_LABELS,
   type OrderStatus,
 } from "@/lib/types/database";
 
@@ -62,6 +63,16 @@ export function OrderTrackingCard({ order }: { order: TrackedOrder }) {
           {ORDER_STATUS_LABELS[status] ?? status}
         </span>
       </div>
+
+      {order.paymentStatus === "paid" ? (
+        <p className="mt-3 rounded-xl bg-green-50 px-3 py-2 text-center text-sm font-semibold text-green-800">
+          Pagamento concluído
+        </p>
+      ) : order.paymentStatus !== "pending" ? (
+        <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-center text-sm font-semibold text-amber-900">
+          {PAYMENT_STATUS_LABELS[order.paymentStatus] ?? "Pagamento pendente"}
+        </p>
+      ) : null}
 
       <div className="mt-5">
         <OrderStatusFlow status={status} />

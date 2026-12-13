@@ -121,6 +121,7 @@ export async function createInfinitePayCheckoutLink(input: {
   items: InfinitePayCartLine[];
   total: number;
   form: CheckoutFormData;
+  redirectUrl: string;
 }): Promise<{ success: true; result: InfinitePayLinkResult } | { success: false; error: string }> {
   const key = apiKey();
   if (!key) {
@@ -135,7 +136,7 @@ export async function createInfinitePayCheckoutLink(input: {
   const payload: Record<string, unknown> = {
     order_nsu: input.orderId,
     items: cartToInfinitePayItems(input.items, input.total),
-    redirect_url: `${site}/pedido/sucesso`,
+    redirect_url: input.redirectUrl,
     webhook: {
       url: `${site}/api/infinitepay/webhook`,
       events: ["paid", "canceled", "refunded", "payment_failed"],
@@ -201,6 +202,42 @@ export async function createInfinitePayCheckoutLink(input: {
   }
 }
 
+function asRecord(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  return value as Record<string, unknown>;
+}
+
+function truthyPaid(value: unknown) {
+  return (
+    value === true ||
+    value === "true" ||
+    value === "paid" ||
+    value === "settled"
+  );
+}
+
+export function parsePaymentCheck(body: unknown): InfinitePayPaymentCheck {
+  const root = asRecord(body);
+  if (!root) return { success: false, paid: false };
+  const data = asRecord(root.data) ?? root;
+  const paid =
+    truthyPaid(data.paid) ||
+    truthyPaid(data.status) ||
+    truthyPaid(data.payment_status);
+  const amount = data.amount;
+  const paidAmount = data.paid_amount;
+  const installments = data.installments;
+  const capture = data.capture_method;
+  return {
+    success: data.success === true || paid,
+    paid,
+    amount: typeof amount === "number" ? amount : undefined,
+    paid_amount: typeof paidAmount === "number" ? paidAmount : undefined,
+    installments: typeof installments === "number" ? installments : undefined,
+    capture_method: typeof capture === "string" ? capture : undefined,
+  };
+}
+
 export async function checkInfinitePayPayment(input: {
   orderNsu: string;
   transactionNsu?: string | null;
@@ -224,25 +261,10 @@ export async function checkInfinitePayPayment(input: {
         ...(key ? { "X-Api-Key": key } : {}),
       },
       body: JSON.stringify(payload),
+      cache: "no-store",
     });
-    const body = (await response.json().catch(() => null)) as Record<
-      string,
-      unknown
-    > | null;
-    if (!body) {
-      return { success: false, paid: false };
-    }
-    return {
-      success: body.success === true,
-      paid: body.paid === true,
-      amount: typeof body.amount === "number" ? body.amount : undefined,
-      paid_amount:
-        typeof body.paid_amount === "number" ? body.paid_amount : undefined,
-      installments:
-        typeof body.installments === "number" ? body.installments : undefined,
-      capture_method:
-        typeof body.capture_method === "string" ? body.capture_method : undefined,
-    };
+    const body = (await response.json().catch(() => null)) as unknown;
+    return parsePaymentCheck(body);
   } catch (error) {
     console.error("Infinite Pay /payment_check", error);
     return { success: false, paid: false };

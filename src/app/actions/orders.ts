@@ -9,6 +9,7 @@ import { broadcastOrderEvent, toOrderRealtimePayload } from "@/lib/orders/realti
 import {
   createInfinitePayCheckoutLink,
 } from "@/lib/infinitepay/client";
+import { getCustomerOrigin } from "@/lib/infinitepay/origin";
 import { applyInfinitePayResult } from "@/lib/infinitepay/apply-payment";
 import { maskCep, maskPhone } from "@/lib/utils/masks";
 import type { OrderStatus } from "@/lib/types/database";
@@ -171,11 +172,13 @@ export async function createOrderAction(
     };
   }
 
+  const origin = await getCustomerOrigin();
   const link = await createInfinitePayCheckoutLink({
     orderId,
     items: cartItems,
     total,
     form: parsed.data,
+    redirectUrl: `${origin}/pedido/sucesso`,
   });
 
   if (!link.success) {

@@ -1,9 +1,15 @@
-import type { OrderStatus, OrderWithItems } from "@/lib/types/database";
+import type {
+  OrderStatus,
+  OrderWithItems,
+  PaymentStatus,
+} from "@/lib/types/database";
 
 export interface TrackedOrder {
   id: string;
   code: string;
   status: OrderStatus;
+  paymentStatus: PaymentStatus;
+  receiptUrl: string | null;
   total: number;
   created_at: string;
   customer_name: string;
@@ -16,10 +22,15 @@ export interface TrackedOrder {
 }
 
 export function toTrackedOrder(order: OrderWithItems): TrackedOrder {
+  const paymentStatus: PaymentStatus =
+    order.payment_status ??
+    (order.status === "aguardando_pagamento" ? "pending" : "paid");
   return {
     id: order.id,
     code: formatOrderCode(order.id),
     status: order.status,
+    paymentStatus,
+    receiptUrl: order.payment_receipt_url ?? null,
     total: Number(order.total),
     created_at: order.created_at,
     customer_name: order.customer_name.split(" ")[0] ?? order.customer_name,

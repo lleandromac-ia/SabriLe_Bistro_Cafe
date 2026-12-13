@@ -141,7 +141,16 @@ export function CustomerOrderAlerts() {
       );
       if (existing) {
         const changed = ingestCustomerOrders([
-          { ...existing, status: event.status },
+          {
+            ...existing,
+            status: event.status,
+            paymentStatus:
+              event.status === "aguardando_pagamento"
+                ? existing.paymentStatus
+                : existing.paymentStatus === "pending"
+                  ? "paid"
+                  : existing.paymentStatus,
+          },
         ]);
         if (changed.length) announce(changed);
         return;

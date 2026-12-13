@@ -1,3 +1,5 @@
+import Image from "next/image";
+
 export function BrandMark({
   variant = "light",
 }: {
@@ -10,9 +12,13 @@ export function BrandMark({
 
   return (
     <span className="flex items-center gap-2.5">
-      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-brand-accent to-brand-warm text-lg shadow-sm">
-        ☕
-      </span>
+      <Image
+        src="/branding/sabrile-xicara.png"
+        alt=""
+        width={44}
+        height={44}
+        className="h-11 w-11 rounded-full object-cover shadow-sm"
+      />
       <span className="leading-tight">
         <span className={`block text-lg font-extrabold tracking-tight ${title}`}>
           SabriLê
